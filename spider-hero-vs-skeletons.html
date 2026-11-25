@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>🕷️ 小蜘蛛英雄 大战骷髅怪 💀 · 戳一下抓一个</title>
+<style>
+  :root{ --ink:#5a4a86; }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+    color:var(--ink);
+    background:linear-gradient(180deg,#3a2f66 0%,#5b4d8f 45%,#8a76b8 100%);
+    min-height:100%;overflow-x:hidden;
+    display:flex;justify-content:center;
+    padding:18px 12px 30px;
+  }
+  .stars{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+  .tw{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;
+    animation:twinkle 2.6s ease-in-out infinite}
+  @keyframes twinkle{50%{opacity:.15;transform:scale(.6)}}
+
+  .wrap{
+    position:relative;z-index:1;width:100%;max-width:840px;
+    background:rgba(255,255,255,.92);border:5px solid #fff;border-radius:34px;
+    box-shadow:0 18px 40px rgba(30,20,60,.4),inset 0 0 0 2px rgba(255,255,255,.7);
+    padding:18px 20px 22px;
+  }
+  header{text-align:center;margin-bottom:10px}
+  h1{margin:0;font-size:clamp(24px,4.6vw,38px);line-height:1.2;color:#8c2b52;
+    text-shadow:0 3px 0 #fff,0 5px 10px rgba(0,0,0,.1);letter-spacing:2px}
+  h1 .s{display:inline-block;animation:bob 1.8s ease-in-out infinite}
+  h1 .k{display:inline-block;animation:bob 2.6s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-7px) rotate(-4deg)}}
+  .subtitle{margin:6px 0 0;font-size:clamp(15px,2.6vw,19px);color:#6a5a94;font-weight:700}
+
+  .hud{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:0 auto 12px}
+  .score-card{
+    display:flex;align-items:center;gap:8px;
+    background:#fff3c4;border:3px solid #ffe08a;border-radius:22px;
+    padding:6px 18px;box-shadow:0 5px 0 #f3d27a;
+  }
+  .score-card .sk{font-size:30px;line-height:1}
+  .score-card #score{font-size:38px;font-weight:900;color:#8c2b52;line-height:1;min-width:40px;text-align:center}
+  .score-card .unit{font-size:17px;font-weight:800;color:#a9762f}
+  .pop{animation:pop .38s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
+  .star-box{text-align:center}
+  .pips{display:flex;gap:3px;font-size:21px;line-height:1}
+  .pip{filter:grayscale(1);opacity:.32;transform:scale(.85);transition:.3s}
+  .pip.on{filter:none;opacity:1;transform:scale(1.15)}
+  .hint{font-size:13px;color:#7b6aa8;font-weight:700;margin-top:3px;height:18px}
+  .who{
+    background:#eaf1ff;border:3px solid #c9d8f5;border-radius:22px;padding:6px 16px;
+    font-size:clamp(14px,2.6vw,18px);font-weight:900;color:#42538a;min-width:170px;text-align:center;
+  }
+
+  .board-wrap{position:relative;width:100%;max-width:800px;margin:0 auto;border-radius:28px;overflow:hidden;
+    box-shadow:0 10px 0 rgba(40,25,80,.25),0 14px 26px rgba(0,0,0,.25)}
+  canvas{display:block;width:100%;height:auto;aspect-ratio:800/480;touch-action:manipulation;background:#241d47}
+
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(30,22,60,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+    transition:opacity .25s}
+  .overlay.hidden{opacity:0;pointer-events:none}
+  .overlay-card{background:#fff;border:4px solid #ffd7e6;border-radius:28px;padding:16px 24px 20px;
+    text-align:center;max-width:88%;box-shadow:0 10px 0 rgba(220,140,170,.5),0 16px 30px rgba(0,0,0,.25)}
+  .overlay-card .faces{font-size:50px;line-height:1;animation:bob 2.4s ease-in-out infinite}
+  .overlay-card h2{margin:4px 0 4px;font-size:clamp(20px,4vw,28px);color:#8c2b52}
+  .overlay-card p{margin:0 0 14px;font-size:15px;color:#6a5a94;font-weight:700}
+  .overlay-card .big-btn{font-size:clamp(18px,3.2vw,22px);padding:11px 28px}
+
+  .big-btn{
+    font:inherit;font-size:clamp(20px,3.8vw,26px);font-weight:900;color:#fff;
+    background:linear-gradient(180deg,#ff6a88,#d92c5f);border:none;border-radius:999px;
+    padding:14px 34px;cursor:pointer;box-shadow:0 7px 0 #a51f46,0 12px 18px rgba(0,0,0,.2);
+    transition:transform .08s,box-shadow .08s;display:block;margin:14px auto 8px;
+  }
+  .big-btn:active{transform:translateY(5px);box-shadow:0 2px 0 #a51f46,0 6px 10px rgba(0,0,0,.2)}
+  .big-btn:focus-visible{outline:4px solid #ffb74d;outline-offset:3px}
+
+  .howto{text-align:center;font-size:14px;color:#6a5a94;font-weight:700;margin:2px 0 10px}
+  .side{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+  .pill{font:inherit;font-size:15px;font-weight:800;color:#5a4a86;background:#fff;
+    border:3px solid #ddd0ee;border-radius:999px;padding:10px 16px;cursor:pointer;white-space:nowrap;
+    box-shadow:0 4px 0 #e2d8ef;transition:transform .07s,box-shadow .07s,background .15s}
+  .pill:active{transform:translateY(3px);box-shadow:0 1px 0 #e2d8ef}
+  .pill:focus-visible{outline:4px solid #ffb74d;outline-offset:2px}
+  .pill.on{background:#fff3c4;border-color:#ffe08a;color:#a9762f}
+
+  .parent-note{margin:16px auto 0;max-width:660px;text-align:center;font-size:13px;line-height:1.7;
+    color:#6a5a94;background:rgba(245,240,255,.8);border-radius:16px;padding:10px 14px}
+  .parent-note b{color:#8c2b52}
+
+  @media (max-width:560px){
+    .wrap{padding:14px 12px 18px;border-radius:26px}
+    .pip{font-size:16px}
+    .big-btn{width:100%;padding:15px 12px}
+    .who{min-width:140px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .tw,.s,.k,.overlay-card .faces{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="stars" id="skyStars" aria-hidden="true"></div>
+
+<main class="wrap">
+  <header>
+    <h1><span class="s">🕷️</span> 小蜘蛛英雄 <span class="k">💀</span></h1>
+    <p class="subtitle">大战骷髅怪！戳一下，抓一个 🕸️</p>
+  </header>
+
+  <div class="hud">
+    <div class="score-card">
+      <span class="sk">💀</span>
+      <span id="score">0</span>
+      <span class="unit">个</span>
+    </div>
+    <div class="star-box">
+      <div class="pips" id="pips"></div>
+      <div class="hint" id="hint">再抓 5 个就有惊喜啦！</div>
+    </div>
+    <div class="who" id="who">🕷️ 英雄准备！</div>
+  </div>
+
+  <div class="board-wrap">
+    <canvas id="game" width="800" height="480" aria-label="小蜘蛛英雄大战骷髅怪游戏画面"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="overlay-card">
+        <div class="faces" id="overlayFaces">🕷️💀</div>
+        <h2 id="overlayTitle">骷髅怪来啦！</h2>
+        <p id="overlayText">用手指戳一戳骷髅，蛛丝「咻」地把它们捆起来～</p>
+        <button class="big-btn" id="overlayBtn">🕸️ 开始抓！</button>
+      </div>
+    </div>
+  </div>
+
+  <button class="big-btn" id="goBtn">🕸️ 射最近的骷髅！</button>
+  <p class="howto">👆 戳骷髅就能抓 · 点大按钮抓最近的 · ⌨️ 按空格键</p>
+
+  <div class="side">
+    <button class="pill" id="autoBtn">⏩ 自动抓</button>
+    <button class="pill" id="restartBtn">🔄 重新开始</button>
+    <button class="pill on" id="soundBtn">🔊 声音开</button>
+  </div>
+
+  <p class="parent-note">
+    <b>家长小提示：</b>这是一款「不会输」的小英雄游戏 —— 骷髅怪长得很搞笑、走得慢吞吞，摸到英雄也只是「啵」一下不好意思地走开，没有血量、没有失败。小朋友用手指戳哪里，蛛丝就射哪里；抓满 5 个会放烟花 🎉。（小蜘蛛英雄是原创卡通形象，不是漫威的电影角色哦。）全程离线可用。
+  </p>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 画布 ---------- */
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = 800, H = 480;
+  const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif';
+  const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  const GROUND_Y = 424;
+  const HERO = { x: 400, y: GROUND_Y };
+
+  function setupCanvas(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  setupCanvas();
+  window.addEventListener('resize', setupCanvas);
+
+  /* 满天小星星（页面背景） */
+  (function makeSkyStars(){
+    const box = document.getElementById('skyStars');
+    for(let i=0;i<26;i++){
+      const s = document.createElement('span');
+      s.className = 'tw';
+      s.style.left = (Math.random()*100) + 'vw';
+      s.style.top = (Math.random()*92) + 'vh';
+      s.style.animationDelay = (Math.random()*2.6) + 's';
+      box.appendChild(s);
+    }
+  })();
+
+  /* ---------- 状态 ---------- */
+  let state = 'ready';              // ready | playing
+  let score = 0;
+  let skeletons = [];               // {x,dir,speed,phase,state:'walk'|'caught'|'bye',t,catchT,hood}
+  let shots = [];                   // 飞行中的蛛丝 {x,y,tx,ty,target,t}
+  let particles = [], bubbles = [], banner = null;
+  let twinkle = [];                 // 画面里的星星
+  for(let i=0;i<22;i++) twinkle.push({x:Math.random()*W, y:Math.random()*260, r:.8+Math.random()*1.6, ph:Math.random()*6.28});
+  let aimAngle = -Math.PI/2;        // 英雄手臂朝向
+  let shootFlash = 0;               // 发射时的小手闪光
+  let spawnTimer = 0;
+  let soundOn = true, audioCtx = null;
+  let auto = false, autoTimer = null;
+  let lastTs = 0, nowTs = 0;
+
+  const PRAISES = ['抓到一个！','咻——捆住啦！','好厉害！','耶！','英雄真棒！','又抓住一个！'];
+  const HOODS = ['#8a5fb8','#4e9b7f','#b86a5f','#5f7fb8'];
+  const CONFETTI = ['#ff6b8a','#ffd166','#4ecdc4','#7ed957','#a78bfa','#ff9ec7','#57c4ff','#fff'];
+
+  function rand(n){ return Math.floor(Math.random()*n); }
+  function pick(a){ return a[rand(a.length)]; }
+  function rr(x,y,w,h,r){
+    r = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,   x+w,y+h,r);
+    ctx.arcTo(x+w,y+h, x,  y+h,r);
+    ctx.arcTo(x,  y+h, x,  y,  r);
+    ctx.arcTo(x,  y,   x+w,y,  r);
+    ctx.closePath();
+  }
+  function circle(x,y,r){ ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); }
+  function ellipse(x,y,rx,ry,rot){ ctx.beginPath(); ctx.ellipse(x,y,rx,ry,rot||0,0,Math.PI*2); ctx.fill(); }
+
+  /* ---------- 声音 ---------- */
+  function ensureAudio(){
+    if(!soundOn) return null;
+    if(!audioCtx){
+      try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+      catch(e){ return null; }
+    }
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(freq, delay, dur, type, vol){
+    const a = ensureAudio();
+    if(!a) return;
+    const t0 = a.currentTime + delay;
+    const osc = a.createOscillator(), g = a.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || .14, t0 + .02);
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    osc.connect(g); g.connect(a.destination);
+    osc.start(t0); osc.stop(t0 + dur + .03);
+  }
+  function playShoot(){ tone(700,0,.06,'triangle',.08); tone(1200,.04,.1,'sine',.05); }
+  function playCatch(){ tone(523.25,0,.1); tone(783.99,.08,.12); tone(1046.5,.16,.18,'triangle',.13); }
+  function playBye(){ tone(330,0,.12,'sine',.08); tone(262,.1,.16,'sine',.07); }
+  function playCheer(){ tone(392,0,.14); tone(523.25,.12,.14); tone(659.25,.24,.18); }
+  function playFanfare(){
+    [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,i*.11,.3,'triangle',.15));
+    tone(1567.98,.46,.45,'sine',.12);
+  }
+  function speak(text){
+    if(!soundOn || !('speechSynthesis' in window)) return;
+    try{
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang='zh-CN'; u.rate=.92; u.pitch=1.3; u.volume=.8;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+
+  /* ---------- 粒子 / 气泡 ---------- */
+  function burst(x, y, n, power){
+    for(let i=0;i<n;i++){
+      const ang = Math.random()*Math.PI*2;
+      const sp = .8 + Math.random()*power;
+      const life = 900 + Math.random()*700;
+      particles.push({
+        x, y, vx:Math.cos(ang)*sp, vy:Math.sin(ang)*sp - 2.2,
+        color:pick(CONFETTI), size:5+Math.random()*7,
+        rot:Math.random()*6.28, vr:(Math.random()-.5)*.3,
+        life, maxLife:life, shape:Math.random()<.5?'rect':'circle'
+      });
+    }
+  }
+  function celebration(){
+    for(let i=0;i<90;i++){
+      const life = 2200 + Math.random()*1400;
+      particles.push({
+        x:Math.random()*W, y:-20-Math.random()*300,
+        vx:(Math.random()-.5)*1.8, vy:1.8+Math.random()*2.5,
+        color:pick(CONFETTI), size:6+Math.random()*8,
+        rot:Math.random()*6.28, vr:(Math.random()-.5)*.25,
+        life, maxLife:life, shape:Math.random()<.5?'rect':'circle'
+      });
+    }
+  }
+  function addBubble(text, x, y){
+    bubbles.push({text, x, y, life:1200, maxLife:1200});
+  }
+
+  /* ---------- HUD ---------- */
+  const scoreEl = document.getElementById('score');
+  const pipsEl = document.getElementById('pips');
+  const hintEl = document.getElementById('hint');
+  const whoEl = document.getElementById('who');
+  function updateHUD(){
+    scoreEl.textContent = score;
+    const filled = (score > 0 && score % 5 === 0) ? 5 : score % 5;
+    pipsEl.innerHTML = '';
+    for(let i=0;i<5;i++){
+      const s = document.createElement('span');
+      s.className = 'pip' + (i < filled ? ' on' : '');
+      s.textContent = '🕸️';
+      pipsEl.appendChild(s);
+    }
+    hintEl.textContent = (score > 0 && score % 5 === 0)
+      ? '🎉 五连抓！英雄万岁！'
+      : '再抓 ' + (5 - score%5) + ' 个就有惊喜啦！';
+    scoreEl.classList.remove('pop');
+    void scoreEl.offsetWidth;
+    scoreEl.classList.add('pop');
+  }
+  function setWho(){
+    if(state === 'ready'){ whoEl.textContent = '🕷️ 英雄准备！'; return; }
+    const n = skeletons.filter(s=>s.state==='walk').length;
+    if(n === 0) whoEl.textContent = '😌 暂时没有骷髅…';
+    else if(n <= 2) whoEl.textContent = '💀 来啦来啦！';
+    else whoEl.textContent = '💀💀 一大群来啦！';
+  }
+
+  /* ---------- 覆盖层 ---------- */
+  const overlay = document.getElementById('overlay');
+  const overlayFaces = document.getElementById('overlayFaces');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayText = document.getElementById('overlayText');
+  const overlayBtn = document.getElementById('overlayBtn');
+  function showOverlay(faces, title, text, btn, action){
+    overlayFaces.textContent = faces;
+    overlayTitle.textContent = title;
+    overlayText.textContent = text;
+    overlayBtn.textContent = btn;
+    overlayBtn.onclick = action;
+    overlay.classList.remove('hidden');
+  }
+  function hideOverlay(){ overlay.classList.add('hidden'); }
+
+  /* ---------- 开始 / 重来 ---------- */
+  function startGame(){
+    ensureAudio();
+    skeletons = []; shots = [];
+    particles = []; bubbles = []; banner = null;
+    score = 0; spawnTimer = 400;
+    state = 'playing';
+    hideOverlay();
+    updateHUD(); setWho();
+    playCheer();
+  }
+
+  /* ---------- 骷髅 ---------- */
+  function spawnSkeleton(){
+    const fromLeft = Math.random() < .5;
+    skeletons.push({
+      x: fromLeft ? -46 : W + 46,
+      dir: fromLeft ? 1 : -1,
+      speed: 24 + Math.random()*16 + Math.min(score*1.6, 22),
+      phase: Math.random()*6.28,
+      hood: pick(HOODS),
+      state: 'walk',
+      t: 0, catchT: 0,
+      y: GROUND_Y
+    });
+  }
+  function walkableCount(){ return skeletons.filter(s=>s.state==='walk').length; }
+
+  function nearestSkeleton(){
+    let best = null, bd = 1e9;
+    for(const s of skeletons){
+      if(s.state !== 'walk') continue;
+      const d = Math.abs(s.x - HERO.x);
+      if(d < bd){ bd = d; best = s; }
+    }
+    return best;
+  }
+  function skeletonNear(x, y, radius){
+    let best = null, bd = radius;
+    for(const s of skeletons){
+      if(s.state !== 'walk') continue;
+      const cx = s.x, cy = s.y - 46;
+      const d = Math.hypot(cx - x, cy - y);
+      if(d < bd){ bd = d; best = s; }
+    }
+    return best;
+  }
+
+  /* ---------- 发射蛛丝 ---------- */
+  function shoot(tx, ty, target){
+    if(state !== 'playing') return;
+    if(!target){
+      // 没有目标就朝戳的地方空放一枪（不惩罚）
+      aimAngle = Math.atan2(ty - (HERO.y - 66), tx - HERO.x);
+      shots.push({ x:HERO.x + Math.cos(aimAngle)*34, y:HERO.y - 66 + Math.sin(aimAngle)*34,
+                   sx:tx, sy:ty, target:null, t:0 });
+      playShoot(); shootFlash = nowTs;
+      return;
+    }
+    aimAngle = Math.atan2((target.y - 46) - (HERO.y - 66), target.x - HERO.x);
+    shots.push({ x:HERO.x + Math.cos(aimAngle)*34, y:HERO.y - 66 + Math.sin(aimAngle)*34,
+                 sx:target.x, sy:target.y - 46, target, t:0 });
+    playShoot(); shootFlash = nowTs;
+  }
+  function shootNearest(){
+    const s = nearestSkeleton();
+    if(s) shoot(s.x, s.y - 46, s);
+    else addBubble('没有骷髅呀～', HERO.x, HERO.y - 130);
+  }
+
+  /* ---------- 抓到 ---------- */
+  function catchSkeleton(s){
+    s.state = 'caught'; s.catchT = 0;
+    score++;
+    playCatch();
+    updateHUD();
+    if(score % 5 === 0){
+      celebration();
+      banner = { text:'🎉 五连抓！', life:1800 };
+      playFanfare();
+      speak('太棒啦，英雄！');
+    }
+    addBubble(pick(PRAISES), s.x, s.y - 96);
+    setWho();
+  }
+
+  /* ---------- 操作 ---------- */
+  canvas.addEventListener('pointerdown', e=>{
+    if(state !== 'playing') return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width * W;
+    const y = (e.clientY - rect.top) / rect.height * H;
+    const s = skeletonNear(x, y, 110);      // 很宽松，戳个大概就能中
+    if(s) shoot(x, y, s);
+    else shoot(x, y, null);
+  });
+  document.getElementById('goBtn').addEventListener('click', ()=>{
+    if(state === 'ready'){ startGame(); return; }
+    if(auto) stopAuto();
+    shootNearest();
+  });
+  overlayBtn.addEventListener('click', startGame);
+  document.getElementById('restartBtn').addEventListener('click', ()=>{ stopAuto(); startGame(); });
+  document.getElementById('soundBtn').addEventListener('click', e=>{
+    soundOn = !soundOn;
+    e.currentTarget.textContent = soundOn ? '🔊 声音开' : '🔇 声音关';
+    e.currentTarget.classList.toggle('on', soundOn);
+    if(soundOn) ensureAudio();
+    else if('speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+  window.addEventListener('keydown', e=>{
+    if(e.code === 'Space' || e.key === 'Enter'){
+      e.preventDefault();
+      if(document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+      if(state === 'ready'){ startGame(); return; }
+      if(auto) stopAuto();
+      shootNearest();
+    }
+  });
+
+  /* ---------- 自动抓 ---------- */
+  const autoBtn = document.getElementById('autoBtn');
+  function startAuto(){
+    if(state !== 'playing') startGame();
+    auto = true;
+    autoBtn.textContent = '⏸ 暂停一下';
+    autoBtn.classList.add('on');
+    autoTimer = setInterval(()=>{
+      if(state !== 'playing'){ stopAuto(); return; }
+      shootNearest();
+    }, 850);
+  }
+  function stopAuto(){
+    auto = false;
+    if(autoTimer){ clearInterval(autoTimer); autoTimer = null; }
+    autoBtn.textContent = '⏩ 自动抓';
+    autoBtn.classList.remove('on');
+  }
+  autoBtn.addEventListener('click', ()=>{ auto ? stopAuto() : startAuto(); });
+
+  /* ---------- 每帧更新 ---------- */
+  function update(dt){
+    const f = dt / 16.67;
+    if(state === 'playing'){
+      // 出怪节奏：随分数缓慢变多，但始终温和
+      spawnTimer -= dt;
+      if(spawnTimer <= 0 && walkableCount() < 6){
+        spawnSkeleton();
+        spawnTimer = Math.max(1300 - Math.min(score*45, 700), 620) + Math.random()*500;
+        setWho();
+      }
+    }
+
+    for(const s of skeletons){
+      s.phase += dt/170;
+      if(s.state === 'walk'){
+        s.x += s.dir * s.speed * dt/1000;
+        // 走到英雄跟前：啵一下，不好意思地往回走（没有伤害！）
+        if(Math.abs(s.x - HERO.x) < 54){
+          s.state = 'bye'; s.dir *= -1; s.t = 0;
+          addBubble('啵…我先走啦～', s.x, s.y - 100);
+          playBye();
+        }
+      }else if(s.state === 'caught'){
+        s.catchT += dt;
+        if(s.catchT > 260 && s.catchT < 300) burst(s.x, s.y - 40, 14, 3);
+        if(s.catchT > 950) s.dead = true;
+      }else if(s.state === 'bye'){
+        s.x += s.dir * 130 * dt/1000;
+        if(s.x < -60 || s.x > W + 60) s.dead = true;
+      }
+    }
+    skeletons = skeletons.filter(s=>!s.dead);
+
+    for(const sh of shots){
+      sh.t += dt/340;                       // 约 0.34 秒飞到
+      if(sh.t >= 1){
+        if(sh.target && sh.target.state === 'walk') catchSkeleton(sh.target);
+        else burst(sh.sx, sh.sy, 6, 2.2);   // 空放也开个小白花
+        sh.dead = true;
+      }
+    }
+    shots = shots.filter(sh=>!sh.dead);
+
+    for(const b of bubbles){ b.y -= .5*f; b.life -= dt; }
+    bubbles = bubbles.filter(b=>b.life>0);
+    for(const q of particles){
+      q.x += q.vx*f; q.y += q.vy*f; q.vy += .12*f; q.rot += q.vr*f; q.life -= dt;
+    }
+    particles = particles.filter(q=>q.life>0 && q.y<H+40);
+    if(banner){ banner.life -= dt; if(banner.life<=0) banner=null; }
+  }
+
+  /* ---------- 绘制 ---------- */
+  const BUILDINGS = [];
+  (function makeCity(){
+    let x = -10;
+    while(x < W + 40){
+      const w = 56 + Math.random()*70;
+      const h = 90 + Math.random()*160;
+      BUILDINGS.push({ x, w, h, lit: Math.random() });
+      x += w + 14 + Math.random()*26;
+    }
+  })();
+
+  function drawBoard(ts){
+    ctx.save();
+    rr(0,0,W,H,28); ctx.clip();
+
+    // 夜空
+    const sky = ctx.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0,'#221b45'); sky.addColorStop(.6,'#3a2f66'); sky.addColorStop(1,'#57488a');
+    ctx.fillStyle = sky; ctx.fillRect(0,0,W,H);
+
+    // 星星
+    for(const t of twinkle){
+      ctx.globalAlpha = .4 + Math.sin(ts/900 + t.ph)*.35;
+      ctx.fillStyle = '#fff';
+      circle(t.x, t.y, t.r);
+    }
+    ctx.globalAlpha = 1;
+
+    // 月亮
+    ctx.fillStyle = '#ffe9a8';
+    circle(690, 82, 42);
+    ctx.fillStyle = '#3a2f66';
+    circle(706, 72, 36);
+    ctx.fillStyle = 'rgba(255,233,168,.25)';
+    circle(690, 82, 54);
+
+    // 城市剪影
+    for(const b of BUILDINGS){
+      ctx.fillStyle = '#1a1436';
+      ctx.fillRect(b.x, GROUND_Y - 60 - b.h, b.w, b.h + 60);
+      // 小窗户
+      ctx.fillStyle = 'rgba(255,222,120,.75)';
+      for(let wy = GROUND_Y - 40 - b.h + 18; wy < GROUND_Y - 50; wy += 30){
+        for(let wx = b.x + 10; wx < b.x + b.w - 12; wx += 24){
+          if(((wx*7 + wy*13 + b.lit*999) | 0) % 3 === 0) ctx.fillRect(wx, wy, 8, 11);
+        }
+      }
+    }
+
+    // 地面
+    const gnd = ctx.createLinearGradient(0,GROUND_Y-6,0,H);
+    gnd.addColorStop(0,'#6b5a99'); gnd.addColorStop(1,'#4a3d75');
+    ctx.fillStyle = gnd;
+    ctx.fillRect(0, GROUND_Y-6, W, H-GROUND_Y+6);
+    ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0,GROUND_Y-5); ctx.lineTo(W,GROUND_Y-5); ctx.stroke();
+    // 马路小虚线
+    ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 4; ctx.setLineDash([26,30]);
+    ctx.beginPath(); ctx.moveTo(0,GROUND_Y+26); ctx.lineTo(W,GROUND_Y+26); ctx.stroke();
+    ctx.setLineDash([]);
+
+    drawHero(ts);
+    for(const s of skeletons) drawSkeleton(s, ts);
+    drawShots();
+    drawBubbles();
+    drawParticles();
+    drawBanner();
+    ctx.restore();
+
+    ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(255,255,255,.9)';
+    rr(4,4,W-8,H-8,24); ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(140,100,200,.45)';
+    rr(9,9,W-18,H-18,20); ctx.stroke();
+  }
+
+  /* ---------- 小蜘蛛英雄 ---------- */
+  function drawHero(ts){
+    const x = HERO.x, y = HERO.y;
+    const idle = Math.sin(ts/480)*2;
+    ctx.save();
+    ctx.translate(x, y);
+
+    // 影子
+    ctx.fillStyle = 'rgba(0,0,0,.25)';
+    ellipse(0, 2, 30, 7, 0);
+
+    // 摆动的腿（蹲姿）
+    ctx.strokeStyle = '#3b2f7a'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-8, -30); ctx.lineTo(-22, -6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(8, -30); ctx.lineTo(22, -6); ctx.stroke();
+    // 脚
+    ctx.fillStyle = '#8c2b52';
+    ellipse(-24, -4, 9, 5, 0); ellipse(24, -4, 9, 5, 0);
+
+    // 身子（红）
+    const g = ctx.createLinearGradient(0,-86,0,-24);
+    g.addColorStop(0,'#ff5d7e'); g.addColorStop(1,'#c8264a');
+    ctx.fillStyle = g;
+    rr(-20, -80 + idle*.4, 40, 52, 18); ctx.fill();
+    ctx.strokeStyle = '#8e1b38'; ctx.lineWidth = 2.5; ctx.stroke();
+
+    // 胸口小蜘蛛徽章（原创简笔）
+    ctx.fillStyle = '#241d47';
+    ellipse(0, -58 + idle*.4, 4.5, 7, 0);
+    ctx.strokeStyle = '#241d47'; ctx.lineWidth = 1.8;
+    for(const s of [-1,1]){
+      ctx.beginPath(); ctx.moveTo(0,-62); ctx.lineTo(s*9,-68); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,-58); ctx.lineTo(s*10,-58); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,-54); ctx.lineTo(s*9,-49); ctx.stroke();
+    }
+
+    // 后腿侧的手臂（下垂护身）
+    ctx.strokeStyle = '#c8264a'; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(-16, -72); ctx.lineTo(-26, -52); ctx.stroke();
+
+    // 头
+    const hg = ctx.createLinearGradient(0,-118,0,-84);
+    hg.addColorStop(0,'#ff728c'); hg.addColorStop(1,'#d92c5f');
+    ctx.fillStyle = hg;
+    circle(0, -100 + idle*.5, 20);
+    ctx.strokeStyle = '#8e1b38'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, -100 + idle*.5, 20, 0, Math.PI*2); ctx.stroke();
+
+    // 大眼睛（两个歪歪的白豆，顺着手臂朝向偏移）
+    const lx = Math.cos(aimAngle)*3, ly = Math.sin(aimAngle)*2.4;
+    ctx.save();
+    ctx.translate(0, -100 + idle*.5);
+    for(const s of [-1,1]){
+      ctx.save();
+      ctx.translate(s*9 + lx*.6, -2 + ly*.6);
+      ctx.rotate(s*.24);
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.ellipse(0, 0, 7.4, 5.4, 0, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#241d47'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // 发射蛛丝的手臂：指向目标
+    ctx.strokeStyle = '#e23a66'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    const hx = Math.cos(aimAngle), hy = Math.sin(aimAngle);
+    ctx.beginPath();
+    ctx.moveTo(14, -70);
+    ctx.lineTo(14 + hx*26, -70 + hy*26);
+    ctx.stroke();
+    // 手腕
+    ctx.fillStyle = '#c8264a';
+    circle(14 + hx*28, -70 + hy*28, 6);
+    // 发射闪光
+    const fl = (nowTs - shootFlash) / 260;
+    if(fl >= 0 && fl < 1){
+      ctx.globalAlpha = 1 - fl;
+      ctx.fillStyle = '#fff';
+      circle(14 + hx*36, -70 + hy*36, 6 + fl*10);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
+  /* ---------- 骷髅怪 ---------- */
+  function drawSkeleton(sk, ts){
+    const x = sk.x, y = sk.y;
+    const step = Math.sin(sk.phase)*8;
+    ctx.save();
+    ctx.translate(x, y);
+    if(sk.dir < 0) ctx.scale(-1, 1);
+
+    // 影子
+    ctx.fillStyle = 'rgba(0,0,0,.22)';
+    ellipse(0, 2, 24, 6, 0);
+
+    if(sk.state === 'caught'){
+      // 被捆成白茧，扭两下然后飘走
+      const w = Math.sin(sk.catchT/40)*4;
+      const rise = Math.min(sk.catchT/950, 1) * -22;
+      ctx.translate(0, rise);
+      ctx.rotate(w*.03);
+      ctx.fillStyle = '#fdfdff';
+      ctx.strokeStyle = '#c9d3e8'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(0, -40 + w*.5, 27, 34, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      // 缠的丝线
+      ctx.strokeStyle = '#e8eefc'; ctx.lineWidth = 3;
+      for(let i=-2;i<=2;i++){
+        ctx.beginPath();
+        ctx.ellipse(0, -40 + i*11, 27 - Math.abs(i)*4, 7, 0, 0, Math.PI*2);
+        ctx.stroke();
+      }
+      // 茧里露出的小手
+      ctx.fillStyle = '#fdfdff';
+      circle(-27, -44, 5); circle(27, -36, 5);
+      // 冒星星
+      ctx.fillStyle = '#ffd45e';
+      const sp = sk.catchT/300;
+      circle(Math.cos(sp*4)*34, -70 - (sp%1)*14, 2.6);
+      circle(Math.cos(sp*4+2.2)*36, -62 - (sp%1)*12, 2);
+      ctx.restore();
+      return;
+    }
+
+    const wobble = sk.state === 'bye' ? .12 : 0;
+    ctx.rotate(wobble * Math.sin(sk.phase));
+
+    // 腿
+    ctx.strokeStyle = '#f4f2ec'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-6, -26); ctx.lineTo(-10 + step*.5, -4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(6, -26); ctx.lineTo(10 - step*.5, -4); ctx.stroke();
+    // 脚
+    ctx.fillStyle = '#f4f2ec';
+    ellipse(-11 + step*.5, -2, 7, 3.5, 0); ellipse(11 - step*.5, -2, 7, 3.5, 0);
+
+    // 手臂（举着晃）
+    const armSwing = Math.sin(sk.phase*2)* (sk.state==='bye' ? .1 : .35);
+    ctx.strokeStyle = '#f4f2ec'; ctx.lineWidth = 6;
+    ctx.save();
+    ctx.translate(12, -52); ctx.rotate(-.5 + armSwing);
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(16, -10); ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.translate(-12, -52); ctx.rotate(.7 - armSwing*.6);
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-14, 8); ctx.stroke();
+    ctx.restore();
+
+    // 肋骨身子 + 小斗篷（软萌不吓人）
+    ctx.fillStyle = sk.hood;
+    ctx.beginPath();
+    ctx.moveTo(-16, -66);
+    ctx.quadraticCurveTo(0, -76, 16, -66);
+    ctx.quadraticCurveTo(20, -40, 12, -24);
+    ctx.lineTo(-12, -24);
+    ctx.quadraticCurveTo(-20, -40, -16, -66);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2; ctx.stroke();
+    // 肋骨
+    ctx.strokeStyle = '#f4f2ec'; ctx.lineWidth = 3.4;
+    for(let i=0;i<3;i++){
+      ctx.beginPath();
+      ctx.moveTo(-9, -56 + i*9); ctx.lineTo(9, -56 + i*9);
+      ctx.stroke();
+    }
+
+    // 大头骨
+    ctx.fillStyle = '#fdfdff';
+    ctx.strokeStyle = '#c9d3e8'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, -84, 17, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    // 下颌
+    ctx.fillStyle = '#fdfdff';
+    rr(-9, -72, 18, 9, 4); ctx.fill();
+    ctx.strokeStyle = '#c9d3e8'; ctx.lineWidth = 2; ctx.stroke();
+
+    // 眼窝（弯弯的瞌睡眼，友好版）
+    ctx.strokeStyle = '#3b3654'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(-7, -85, 4.6, .15*Math.PI, .85*Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(7, -85, 4.6, .15*Math.PI, .85*Math.PI); ctx.stroke();
+    // 小鼻子
+    ctx.fillStyle = '#3b3654';
+    ctx.beginPath(); ctx.moveTo(0,-79); ctx.lineTo(2.4,-75); ctx.lineTo(-2.4,-75); ctx.closePath(); ctx.fill();
+    // 牙缝嘴
+    ctx.strokeStyle = '#3b3654'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-7, -69); ctx.lineTo(7, -69); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-3.5, -71.5); ctx.lineTo(-3.5, -66.5);
+    ctx.moveTo(0, -71.5); ctx.lineTo(0, -66.5);
+    ctx.moveTo(3.5, -71.5); ctx.lineTo(3.5, -66.5);
+    ctx.stroke();
+
+    // 头顶小呆毛
+    ctx.strokeStyle = '#3b3654'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, -101); ctx.quadraticCurveTo(6, -110, 2, -116); ctx.stroke();
+
+    ctx.restore();
+  }
+
+  /* ---------- 飞行中的蛛丝 ---------- */
+  function drawShots(){
+    for(const sh of shots){
+      const k = Math.min(sh.t, 1);
+      // 从枪口到目标之间插值，带一点上抛
+      const x = sh.x + (sh.sx - sh.x)*k;
+      const y = sh.y + (sh.sy - sh.y)*k - Math.sin(k*Math.PI)*26;
+      // 拖着的丝线
+      ctx.strokeStyle = 'rgba(255,255,255,.75)';
+      ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sh.x + (sh.sx-sh.x)*Math.max(0,k-.22), sh.y + (sh.sy-sh.y)*Math.max(0,k-.22));
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      // 蛛丝球
+      ctx.fillStyle = '#fff';
+      circle(x, y, 8);
+      ctx.fillStyle = 'rgba(230,240,255,.9)';
+      circle(x, y, 5.4);
+      // 小尖刺
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      for(let i=0;i<5;i++){
+        const a = i*Math.PI*2/5 + sh.t*7;
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(a)*6, y + Math.sin(a)*6);
+        ctx.lineTo(x + Math.cos(a)*11, y + Math.sin(a)*11);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawBubbles(){
+    for(const b of bubbles){
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, b.life/350);
+      ctx.font = 'bold 20px ' + FONT;
+      const w = ctx.measureText(b.text).width + 26;
+      ctx.fillStyle = 'rgba(255,255,255,.96)';
+      ctx.strokeStyle = '#ffd45e'; ctx.lineWidth = 3;
+      rr(b.x-w/2, b.y-19, w, 38, 19); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d9405e'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(b.text, b.x, b.y);
+      ctx.restore();
+    }
+  }
+  function drawParticles(){
+    for(const q of particles){
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, q.life/q.maxLife));
+      ctx.translate(q.x,q.y); ctx.rotate(q.rot);
+      ctx.fillStyle = q.color;
+      if(q.shape === 'circle') circle(0,0,q.size/2);
+      else ctx.fillRect(-q.size/2,-q.size/3,q.size,q.size*2/3);
+      ctx.restore();
+    }
+  }
+  function drawBanner(){
+    if(!banner) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, banner.life/400);
+    ctx.font = '900 46px ' + FONT;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.lineJoin='round'; ctx.lineWidth = 10; ctx.strokeStyle = '#fff';
+    const y = 60 + Math.sin(banner.life/220)*4;
+    ctx.strokeText(banner.text, W/2, y);
+    ctx.fillStyle = '#d9405e';
+    ctx.fillText(banner.text, W/2, y);
+    ctx.restore();
+  }
+
+  /* ---------- 主循环 ---------- */
+  function frame(ts){
+    if(!lastTs) lastTs = ts;
+    const dt = Math.min(ts - lastTs, 100);
+    lastTs = ts;
+    nowTs = ts;
+    update(dt);
+    drawBoard(ts);
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 启动 ---------- */
+  updateHUD(); setWho();
+  showOverlay('🕷️💀','骷髅怪来啦！','用手指戳一戳骷髅，蛛丝「咻」地把它捆成茧～','🕸️ 开始抓！', startGame);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

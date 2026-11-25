@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>🐢 龟兔赛跑 🐇 · 一步一步看故事</title>
+<style>
+  :root{ --ink:#2f6b33; }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+    color:var(--ink);
+    background:linear-gradient(180deg,#bfe9ff 0%,#d9f3ff 38%,#eafbd9 100%);
+    min-height:100%;overflow-x:hidden;
+    display:flex;justify-content:center;
+    padding:18px 12px 30px;
+  }
+  .sky{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+  .sun{
+    position:absolute;top:26px;right:8%;width:86px;height:86px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#fff6b0,#ffd45e 70%);
+    box-shadow:0 0 0 14px rgba(255,222,110,.25),0 0 40px rgba(255,205,80,.5);
+    animation:float 6s ease-in-out infinite;
+  }
+  .cloud{position:absolute;background:#fff;border-radius:60px;opacity:.85;
+    box-shadow:0 8px 0 rgba(255,255,255,.45);animation:drift linear infinite}
+  .cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+  .cloud::before{width:60px;height:60px;top:-26px;left:22px}
+  .cloud::after{width:44px;height:44px;top:-18px;left:70px}
+  .c1{width:130px;height:42px;top:90px;left:-160px;animation-duration:34s}
+  .c2{width:100px;height:34px;top:210px;left:-160px;animation-duration:48s;animation-delay:-12s;opacity:.65}
+  .c3{width:150px;height:46px;top:40px;left:-200px;animation-duration:58s;animation-delay:-30s;opacity:.6}
+  @keyframes drift{to{transform:translateX(130vw)}}
+  @keyframes float{50%{transform:translateY(-8px)}}
+
+  .wrap{
+    position:relative;z-index:1;width:100%;max-width:840px;
+    background:rgba(255,255,255,.86);border:5px solid #fff;border-radius:34px;
+    box-shadow:0 18px 40px rgba(70,130,80,.22),inset 0 0 0 2px rgba(255,255,255,.7);
+    padding:18px 20px 22px;
+  }
+  header{text-align:center;margin-bottom:10px}
+  h1{margin:0;font-size:clamp(27px,5vw,42px);line-height:1.2;color:#2e7d32;
+    text-shadow:0 3px 0 #fff,0 5px 10px rgba(0,0,0,.08);letter-spacing:2px}
+  h1 .t{display:inline-block;animation:bob 2.6s ease-in-out infinite}
+  h1 .r{display:inline-block;animation:bob 1.4s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-7px)}}
+  .subtitle{margin:6px 0 0;font-size:clamp(15px,2.6vw,19px);color:#5b8c5e;font-weight:700}
+
+  .hud{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:0 auto 12px}
+  .who{
+    background:#fff3c4;border:3px solid #ffe08a;border-radius:22px;
+    padding:7px 20px;box-shadow:0 5px 0 #f3d27a;
+    font-size:clamp(16px,3vw,21px);font-weight:900;color:#a9762f;min-width:190px;text-align:center;
+  }
+  .who.pop{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+  .steps{display:flex;align-items:center;gap:5px}
+  .dot{width:13px;height:13px;border-radius:50%;background:#dcebd4;box-shadow:inset 0 -2px 0 rgba(0,0,0,.06);transition:.25s}
+  .dot.on{background:#7ed957;transform:scale(1.15)}
+  .step-label{font-size:13px;font-weight:800;color:#7b9c7e;margin-left:6px}
+
+  .board-wrap{position:relative;width:100%;max-width:800px;margin:0 auto;border-radius:28px;overflow:hidden;
+    box-shadow:0 10px 0 rgba(60,120,60,.18),0 14px 26px rgba(0,0,0,.14)}
+  canvas{display:block;width:100%;height:auto;aspect-ratio:800/440;touch-action:manipulation;background:#dff2cc}
+
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+    transition:opacity .25s}
+  .overlay.hidden{opacity:0;pointer-events:none}
+  .overlay-card{background:#fff;border:4px solid #ffe9a8;border-radius:28px;padding:16px 24px 20px;
+    text-align:center;max-width:88%;box-shadow:0 10px 0 rgba(240,200,110,.55),0 16px 30px rgba(0,0,0,.15)}
+  .overlay-card .faces{font-size:52px;line-height:1;animation:bob 2.4s ease-in-out infinite}
+  .overlay-card h2{margin:4px 0 4px;font-size:clamp(20px,4vw,28px);color:#2e7d32}
+  .overlay-card p{margin:0 0 14px;font-size:15px;color:#6b8f6e;font-weight:700}
+  .overlay-card .big-btn{font-size:clamp(18px,3.2vw,22px);padding:11px 28px}
+
+  .big-btn{
+    font:inherit;font-size:clamp(20px,3.8vw,26px);font-weight:900;color:#fff;
+    background:linear-gradient(180deg,#7ddf5a,#4caf50);border:none;border-radius:999px;
+    padding:14px 34px;cursor:pointer;box-shadow:0 7px 0 #3e8e41,0 12px 18px rgba(0,0,0,.16);
+    transition:transform .08s,box-shadow .08s;display:block;margin:14px auto 8px;
+  }
+  .big-btn:active{transform:translateY(5px);box-shadow:0 2px 0 #3e8e41,0 6px 10px rgba(0,0,0,.16)}
+  .big-btn:focus-visible{outline:4px solid #ffb74d;outline-offset:3px}
+
+  .howto{text-align:center;font-size:14px;color:#6b8f6e;font-weight:700;margin:2px 0 10px}
+  .side{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+  .pill{font:inherit;font-size:15px;font-weight:800;color:#3f6b42;background:#fff;
+    border:3px solid #cfebc6;border-radius:999px;padding:10px 16px;cursor:pointer;white-space:nowrap;
+    box-shadow:0 4px 0 #d6e9cf;transition:transform .07s,box-shadow .07s,background .15s}
+  .pill:active{transform:translateY(3px);box-shadow:0 1px 0 #d6e9cf}
+  .pill:focus-visible{outline:4px solid #ffb74d;outline-offset:2px}
+  .pill.on{background:#fff3c4;border-color:#ffe08a;color:#a9762f}
+
+  .parent-note{margin:16px auto 0;max-width:660px;text-align:center;font-size:13px;line-height:1.7;
+    color:#6b8f6e;background:rgba(255,255,255,.6);border-radius:16px;padding:10px 14px}
+  .parent-note b{color:#3f7a44}
+
+  @media (max-width:560px){
+    .wrap{padding:14px 12px 18px;border-radius:26px}
+    .dot{width:10px;height:10px}
+    .steps{gap:4px}
+    .big-btn{width:100%;padding:15px 12px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .sun,.cloud,.t,.r,.overlay-card .faces{animation:none}
+    .cloud{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="sky" aria-hidden="true">
+  <div class="sun"></div>
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+  <div class="cloud c3"></div>
+</div>
+
+<main class="wrap">
+  <header>
+    <h1><span class="t">🐢</span> 龟兔赛跑 <span class="r">🐇</span></h1>
+    <p class="subtitle">点一下，跑一步！看看谁先到 🏁</p>
+  </header>
+
+  <div class="hud">
+    <div class="who" id="who">🐢🐇 准备出发！</div>
+    <div class="steps" id="steps" aria-label="比赛进度"></div>
+    <span class="step-label" id="stepLabel">第 0 步</span>
+  </div>
+
+  <div class="board-wrap">
+    <canvas id="game" width="800" height="440" aria-label="龟兔赛跑跑道"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="overlay-card">
+        <div class="faces" id="overlayFaces">🐢🐇</div>
+        <h2 id="overlayTitle">谁会赢呢？</h2>
+        <p id="overlayText">点一下大按钮，比赛就往前走一步～</p>
+        <button class="big-btn" id="overlayBtn">▶️ 开始比赛</button>
+      </div>
+    </div>
+  </div>
+
+  <button class="big-btn" id="goBtn">▶️ 开始比赛</button>
+  <p class="howto">👆 点大按钮 · 也可以点跑道给它俩加油 · ⌨️ 按空格键</p>
+
+  <div class="side">
+    <button class="pill" id="autoBtn">⏩ 自动看故事</button>
+    <button class="pill" id="restartBtn">🔄 重新开始</button>
+    <button class="pill on" id="soundBtn">🔊 声音开</button>
+  </div>
+
+  <p class="parent-note">
+    <b>家长小提示：</b>这是一个「不会输」的互动小故事 —— 没有倒计时、没有失败。兔子跑得快却在树下偷懒睡觉 😴，乌龟一直慢慢爬，最后先到终点，正好聊聊「坚持」。每点一次大按钮前进一步，也可以按「⏩ 自动看故事」一次看完。全程离线可用，无需联网。
+  </p>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 画布 ---------- */
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = 800, H = 440;
+  const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif';
+  const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+
+  function setupCanvas(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  setupCanvas();
+  window.addEventListener('resize', setupCanvas);
+
+  /* ---------- 比赛剧本 ----------
+     兔子：前三步冲得飞快 → 到树下睡着 7 步 → 醒来猛追，可惜差一点点
+     乌龟：每一步都稳稳地爬 0.075，第 14 步到达终点                  */
+  const RABBIT_STEPS = [0.16,0.16,0.16,0.08, 0,0,0,0,0,0,0, 0.14,0.14,0.14,0.02];
+  const TURTLE_STEP  = 0.075;
+  const TOTAL_STEPS  = 14;   // 乌龟到终点所需步数
+  const SLEEP_FROM = 4, SLEEP_TO = 10;
+
+  const X0 = 108, X1 = 712;                  // 起点 / 终点 x
+  const RABBIT_GY = 280, TURTLE_GY = 400;   // 两条跑道的地面 y
+
+  /* ---------- 状态 ---------- */
+  let state = 'ready';                       // ready | running | finished
+  let tick = 0;
+  let rp = 0, tp = 0;                       // 屏幕上显示的位置（平滑）
+  let rTarget = 0, tTarget = 0;             // 目标位置
+  let rabbitSleeping = false;
+  let particles = [], bubbles = [], banner = null;
+  let soundOn = true, audioCtx = null;
+  let auto = false, autoTimer = null, lastAdvance = 0;
+  let lastTs = 0;
+  const CONFETTI = ['#ff6b6b','#ffd166','#4ecdc4','#7ed957','#a78bfa','#ff9ec7','#57c4ff'];
+
+  function rand(n){ return Math.floor(Math.random()*n); }
+  function px(p){ return X0 + (X1 - X0) * Math.min(p, 1.03); }
+  function rr(x,y,w,h,r){
+    r = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,   x+w,y+h,r);
+    ctx.arcTo(x+w,y+h, x,  y+h,r);
+    ctx.arcTo(x,  y+h, x,  y,  r);
+    ctx.arcTo(x,  y,   x+w,y,  r);
+    ctx.closePath();
+  }
+  function circle(x,y,r){ ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); }
+  function ellipse(x,y,rx,ry,rot){ ctx.beginPath(); ctx.ellipse(x,y,rx,ry,rot||0,0,Math.PI*2); ctx.fill(); }
+
+  /* ---------- 声音 ---------- */
+  function ensureAudio(){
+    if(!soundOn) return null;
+    if(!audioCtx){
+      try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+      catch(e){ return null; }
+    }
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(freq, delay, dur, type, vol){
+    const a = ensureAudio();
+    if(!a) return;
+    const t0 = a.currentTime + delay;
+    const osc = a.createOscillator(), g = a.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || .14, t0 + .02);
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    osc.connect(g); g.connect(a.destination);
+    osc.start(t0); osc.stop(t0 + dur + .03);
+  }
+  function playStep(){ tone(320,0,.07,'triangle',.09); }
+  function playHop(){ tone(523.25,0,.09); tone(659.25,.08,.12); }
+  function playSnore(){ tone(180,0,.22,'sine',.09); tone(150,.24,.28,'sine',.07); }
+  function playCheer(){
+    tone(392,0,.14); tone(523.25,.12,.14); tone(659.25,.24,.18);
+  }
+  function playFanfare(){
+    [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,i*.11,.3,'triangle',.15));
+    tone(1567.98,.46,.45,'sine',.12);
+  }
+  function speak(text){
+    if(!soundOn || !('speechSynthesis' in window)) return;
+    try{
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang='zh-CN'; u.rate=.92; u.pitch=1.3; u.volume=.8;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+
+  /* ---------- 粒子 / 气泡 ---------- */
+  function dust(x, y, n){
+    for(let i=0;i<n;i++){
+      const life = 420 + Math.random()*320;
+      particles.push({
+        x:x+(Math.random()-.5)*14, y:y-Math.random()*5,
+        vx:(Math.random()-.5)*1.8, vy:-.5-Math.random()*1.4,
+        color:'#d8c39a', size:3+Math.random()*4, rot:0, vr:0,
+        life, maxLife:life, shape:'circle'
+      });
+    }
+  }
+  function celebration(){
+    for(let i=0;i<90;i++){
+      const life = 2200 + Math.random()*1400;
+      particles.push({
+        x:Math.random()*W, y:-20-Math.random()*300,
+        vx:(Math.random()-.5)*1.8, vy:1.8+Math.random()*2.5,
+        color:CONFETTI[rand(CONFETTI.length)],
+        size:6+Math.random()*8, rot:Math.random()*6.28,
+        vr:(Math.random()-.5)*.25, life, maxLife:life,
+        shape:Math.random()<.5?'rect':'circle'
+      });
+    }
+  }
+  function addBubble(text, x, y){
+    bubbles.push({text, x, y, life:1200, maxLife:1200});
+  }
+
+  /* ---------- 重置 ---------- */
+  function reset(){
+    tick = 0; rp = 0; tp = 0; rTarget = 0; tTarget = 0;
+    rabbitSleeping = false;
+    particles = []; bubbles = []; banner = null;
+    stopAuto();
+  }
+  function startGame(){
+    ensureAudio();
+    reset();
+    state = 'running';
+    hideOverlay();
+    updateHUD();
+    setGoText();
+    playCheer();
+  }
+  function restart(){ startGame(); }
+
+  /* ---------- HUD ---------- */
+  const whoEl = document.getElementById('who');
+  const stepsEl = document.getElementById('steps');
+  const stepLabel = document.getElementById('stepLabel');
+  const goBtn = document.getElementById('goBtn');
+
+  function updateHUD(){
+    stepsEl.innerHTML = '';
+    for(let i=0;i<TOTAL_STEPS;i++){
+      const d = document.createElement('span');
+      d.className = 'dot' + (i < tick ? ' on' : '');
+      stepsEl.appendChild(d);
+    }
+    stepLabel.textContent = '第 ' + Math.min(tick, TOTAL_STEPS) + ' 步';
+
+    let text;
+    if(state === 'ready') text = '🐢🐇 准备出发！';
+    else if(state === 'finished') text = '🏆 乌龟赢啦！';
+    else if(rabbitSleeping) text = '😴 小兔睡着啦…';
+    else if(rTarget > tTarget + .04) text = '🐇 兔子跑前面！';
+    else if(tTarget > rTarget + .04) text = '🐢 乌龟超过去啦！';
+    else text = '🤝 并排跑！';
+    whoEl.textContent = text;
+    whoEl.classList.remove('pop');
+    void whoEl.offsetWidth;
+    whoEl.classList.add('pop');
+  }
+  function setGoText(){
+    if(state === 'ready') goBtn.textContent = '▶️ 开始比赛';
+    else if(state === 'finished') goBtn.textContent = '🎉 再玩一次';
+    else if(rabbitSleeping) goBtn.textContent = '🤫 嘘…再走一步';
+    else goBtn.textContent = '👏 拍拍手，加油！';
+  }
+
+  /* ---------- 覆盖层 ---------- */
+  const overlay = document.getElementById('overlay');
+  const overlayFaces = document.getElementById('overlayFaces');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayText = document.getElementById('overlayText');
+  const overlayBtn = document.getElementById('overlayBtn');
+  function showOverlay(faces, title, text, btn, action){
+    overlayFaces.textContent = faces;
+    overlayTitle.textContent = title;
+    overlayText.textContent = text;
+    overlayBtn.textContent = btn;
+    overlayBtn.onclick = action;
+    overlay.classList.remove('hidden');
+  }
+  function hideOverlay(){ overlay.classList.add('hidden'); }
+
+  /* ---------- 走一步 ---------- */
+  function advance(){
+    const now = Date.now();
+    if(now - lastAdvance < 240) return;      // 防止一瞬间点完，保证能看到故事
+    lastAdvance = now;
+
+    if(state === 'finished'){ startGame(); return; }
+    if(state === 'ready'){ startGame(); return; }
+
+    const i = tick;
+    const rStep = RABBIT_STEPS[i] !== undefined ? RABBIT_STEPS[i] : 0;
+    const tStep = TURTLE_STEP;
+
+    rTarget = Math.min(1, rTarget + rStep);
+    tTarget = Math.min(1, tTarget + tStep);
+    tick++;
+    rabbitSleeping = (tick >= SLEEP_FROM + 1 && tick <= SLEEP_TO + 1);
+
+    // 音效 + 小尘土
+    if(rStep > 0){
+      dust(px(rTarget), RABBIT_GY, 6);
+      playHop();
+    }else if(rabbitSleeping){
+      playSnore();
+      addBubble('呼噜…呼噜… 💤', px(rTarget), RABBIT_GY - 68);
+    }
+    if(tStep > 0){ dust(px(tTarget), TURTLE_GY, 4); playStep(); }
+
+    // 剧情小气泡
+    if(i === 3) addBubble('我先睡一觉～ 😴', px(rTarget), RABBIT_GY - 70);
+    else if(i === 10) addBubble('哎呀！睡过头啦！', px(rTarget), RABBIT_GY - 70);
+    else if(i === 6) addBubble('慢慢来～ 🐢', px(tTarget), TURTLE_GY - 62);
+    else if(i === 11) addBubble('快追！🐇', px(rTarget), RABBIT_GY - 70);
+
+    updateHUD();
+    setGoText();
+
+    if(tTarget >= 1) finish();
+  }
+
+  function finish(){
+    state = 'finished';
+    rabbitSleeping = false;
+    stopAuto();
+    banner = { text:'🐢 乌龟赢啦！', life:3200 };
+    celebration();
+    playFanfare();
+    speak('乌龟赢啦！坚持就是胜利！');
+    updateHUD();
+    setGoText();
+    showOverlay('🏆🐢','乌龟赢啦！','兔子睡着了，乌龟一步一步没停下～','🎉 再玩一次', startGame);
+  }
+
+  /* ---------- 自动播放 ---------- */
+  const autoBtn = document.getElementById('autoBtn');
+  function startAuto(){
+    if(state === 'ready') startGame();
+    auto = true;
+    autoBtn.textContent = '⏸ 暂停一下';
+    autoBtn.classList.add('on');
+    lastAdvance = 0;
+    advance();
+    autoTimer = setInterval(()=>{
+      if(state === 'finished'){ stopAuto(); return; }
+      lastAdvance = 0;
+      advance();
+    }, 1000);
+  }
+  function stopAuto(){
+    auto = false;
+    if(autoTimer){ clearInterval(autoTimer); autoTimer = null; }
+    autoBtn.textContent = '⏩ 自动看故事';
+    autoBtn.classList.remove('on');
+  }
+  autoBtn.addEventListener('click', ()=>{ auto ? stopAuto() : startAuto(); });
+
+  /* ---------- 操作 ---------- */
+  goBtn.addEventListener('click', ()=>{
+    if(auto) stopAuto();
+    lastAdvance = 0;
+    advance();
+  });
+  canvas.addEventListener('pointerdown', ()=>{
+    if(auto) stopAuto();
+    lastAdvance = 0;
+    advance();
+  });
+  document.getElementById('restartBtn').addEventListener('click', ()=>{
+    stopAuto(); startGame();
+  });
+  overlayBtn.addEventListener('click', ()=>{ stopAuto(); startGame(); });
+  document.getElementById('soundBtn').addEventListener('click', e=>{
+    soundOn = !soundOn;
+    e.currentTarget.textContent = soundOn ? '🔊 声音开' : '🔇 声音关';
+    e.currentTarget.classList.toggle('on', soundOn);
+    if(soundOn) ensureAudio();
+    else if('speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+  window.addEventListener('keydown', e=>{
+    if(e.code === 'Space' || e.key === 'Enter'){
+      e.preventDefault();
+      if(document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+      if(auto) stopAuto();
+      lastAdvance = 0;
+      advance();
+    }
+  });
+
+  /* ---------- 每帧 ---------- */
+  function update(dt){
+    const f = dt / 16.67;
+    // 平滑追上目标位置
+    rp += (rTarget - rp) * Math.min(1, .16*f);
+    tp += (tTarget - tp) * Math.min(1, .10*f);
+    for(const p of particles){
+      p.x += p.vx*f; p.y += p.vy*f; p.vy += .1*f; p.rot += p.vr*f; p.life -= dt;
+    }
+    particles = particles.filter(p=>p.life>0 && p.y<H+40);
+    for(const b of bubbles){ b.y -= .5*f; b.life -= dt; }
+    bubbles = bubbles.filter(b=>b.life>0);
+    if(banner){ banner.life -= dt; if(banner.life<=0) banner=null; }
+  }
+
+  /* ---------- 绘制 ---------- */
+  function drawBoard(ts){
+    ctx.save();
+    rr(0,0,W,H,28); ctx.clip();
+
+    // 天空
+    const sky = ctx.createLinearGradient(0,0,0,190);
+    sky.addColorStop(0,'#a9e2ff'); sky.addColorStop(1,'#e2f6ff');
+    ctx.fillStyle = sky; ctx.fillRect(0,0,W,190);
+
+    // 远山
+    ctx.fillStyle = '#bfe3c0';
+    ctx.beginPath(); ctx.moveTo(0,180);
+    ctx.quadraticCurveTo(90,110,190,178);
+    ctx.quadraticCurveTo(280,120,380,178);
+    ctx.quadraticCurveTo(500,105,620,178);
+    ctx.quadraticCurveTo(720,130,800,178);
+    ctx.lineTo(800,200); ctx.lineTo(0,200); ctx.closePath(); ctx.fill();
+
+    // 草地
+    const grass = ctx.createLinearGradient(0,185,0,H);
+    grass.addColorStop(0,'#b7e79a'); grass.addColorStop(1,'#8ed36f');
+    ctx.fillStyle = grass; ctx.fillRect(0,185,W,H-185);
+    ctx.globalAlpha = .35;
+    ctx.strokeStyle = '#5fae46'; ctx.lineWidth = 2; ctx.lineCap='round';
+    for(let x=8;x<W;x+=17){
+      const y = 200 + ((x*7)%180);
+      ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x-3,y-7);
+      ctx.moveTo(x,y); ctx.lineTo(x+3,y-6); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    drawTrack(215, 286, '🐇');
+    drawTrack(335, 406, '🐢');
+    drawTree(470, 186);
+    drawStartFinish();
+
+    const movingR = Math.abs(rTarget - rp) > .002 && !rabbitSleeping;
+    const movingT = Math.abs(tTarget - tp) > .002;
+    const phase = ts/120;
+    drawTurtle(px(tp), TURTLE_GY, phase, movingT);
+    drawRabbit(px(rp), RABBIT_GY, phase, rabbitSleeping, movingR);
+
+    drawBubbles();
+    drawParticles();
+    drawBanner();
+    ctx.restore();
+
+    ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(255,255,255,.92)';
+    rr(4,4,W-8,H-8,24); ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(90,160,80,.35)';
+    rr(9,9,W-18,H-18,20); ctx.stroke();
+  }
+
+  function drawTrack(y1, y2, tag){
+    ctx.fillStyle = '#f3dfae';
+    rr(72, y1, X1-72+30, y2-y1, 30); ctx.fill();
+    ctx.strokeStyle = '#dcc48d'; ctx.lineWidth = 3; ctx.stroke();
+    // 跑道上的小虚线
+    ctx.save();
+    rr(72, y1, X1-72+30, y2-y1, 30); ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2;
+    ctx.setLineDash([14,16]);
+    ctx.beginPath(); ctx.moveTo(80,(y1+y2)/2); ctx.lineTo(X1+30,(y1+y2)/2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    // 选手小标签
+    ctx.font = '20px ' + EMOJI;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(tag, 88, (y1+y2)/2);
+  }
+
+  function drawStartFinish(){
+    // 起点线
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(X0,210); ctx.lineTo(X0,410); ctx.stroke();
+    // 终点线（黑白格）
+    for(let i=0;i<6;i++){
+      ctx.fillStyle = i%2 ? '#fff' : '#4a4a4a';
+      ctx.fillRect(X1, 212+i*33, 12, 33);
+      ctx.fillStyle = i%2 ? '#4a4a4a' : '#fff';
+      ctx.fillRect(X1+12, 212+i*33, 12, 33);
+    }
+    // 旗杆 + 旗子
+    ctx.strokeStyle = '#6b4b2a'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(X1+8,205); ctx.lineTo(X1+8,120); ctx.stroke();
+    ctx.fillStyle = '#ff5a5a';
+    ctx.beginPath();
+    ctx.moveTo(X1+9,122); ctx.lineTo(X1+62,134); ctx.lineTo(X1+9,148); ctx.closePath(); ctx.fill();
+    ctx.font = '26px ' + EMOJI; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('🏁', X1+8, 100);
+  }
+
+  function drawTree(x, y){
+    // 树干
+    ctx.fillStyle = '#a9713c';
+    rr(x-9, y-6, 18, 54, 6); ctx.fill();
+    ctx.fillStyle = '#8a5a2e';
+    rr(x-2, y+20, 5, 26, 3); ctx.fill();
+    // 三层圆树冠
+    const blobs = [[0,-18,30],[-22,2,24],[22,2,24],[0,-40,24]];
+    for(const b of blobs){
+      ctx.beginPath(); ctx.arc(x+b[0], y+b[1], b[2], 0, Math.PI*2);
+      ctx.fillStyle = '#5cb85c'; ctx.fill();
+      ctx.strokeStyle = '#3f9645'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.22)';
+    ellipse(x-12, y-48, 11, 7, -.4);
+    // 小果子
+    ctx.fillStyle = '#ff6b6b';
+    circle(x+16, y-16, 4); circle(x-18, y+4, 4); circle(x+3, y-52, 4);
+  }
+
+  /* 小乌龟：绿壳 + 花纹 + 小短腿，走起来一摆一摆 */
+  function drawTurtle(x, gy, phase, moving){
+    const bob = moving ? Math.sin(phase*2)*1.6 : 0;
+    const cy = gy - 21 + bob;
+    const leg = moving ? Math.sin(phase*2.4)*3.5 : 0;
+    ctx.save();
+    ctx.translate(x, cy);
+    ctx.lineJoin='round'; ctx.lineCap='round';
+
+    // 小尾巴
+    ctx.fillStyle = '#8ec96b';
+    ctx.beginPath(); ctx.moveTo(-24,4); ctx.lineTo(-34,1); ctx.lineTo(-24,-3); ctx.closePath(); ctx.fill();
+
+    // 四条腿
+    ctx.fillStyle = '#8ec96b';
+    ctx.strokeStyle = '#5c9a42'; ctx.lineWidth = 1.6;
+    for(const s of [-1,1]){
+      ellipse(s*15 - leg, 15, 7, 5.5, s*.25); ctx.fill(); ctx.stroke();
+      ellipse(s*16 + leg, 12, 6, 5, s*.2); ctx.fill(); ctx.stroke();
+    }
+
+    // 头
+    ctx.beginPath(); ctx.arc(25, -4, 11.5, 0, Math.PI*2);
+    ctx.fillStyle = '#a6d97a'; ctx.fill();
+    ctx.strokeStyle = '#5c9a42'; ctx.lineWidth = 2; ctx.stroke();
+    // 眼睛
+    ctx.fillStyle = '#fff'; circle(29, -7, 4.2);
+    ctx.fillStyle = '#2f2f2f'; circle(30, -6.5, 2.3);
+    ctx.fillStyle = '#fff'; circle(29.4, -8.2, 1);
+    // 微笑
+    ctx.strokeStyle = '#4b7a38'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(28, 0, 4.5, .1*Math.PI, .7*Math.PI); ctx.stroke();
+    // 腮红
+    ctx.fillStyle = 'rgba(255,130,145,.45)'; ellipse(21, 1, 3.5, 2.2, 0);
+
+    // 龟壳
+    const g = ctx.createLinearGradient(0,-20,0,12);
+    g.addColorStop(0,'#7ac25a'); g.addColorStop(1,'#4e9b3c');
+    ctx.beginPath(); ctx.ellipse(0, 0, 25, 19, 0, Math.PI, Math.PI*2); ctx.closePath();
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = '#377a2b'; ctx.lineWidth = 2.4; ctx.stroke();
+    // 壳上的六边形花纹
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-9,-14); ctx.lineTo(-3,-9); ctx.lineTo(-3,-2); ctx.lineTo(-9,2);
+    ctx.moveTo(9,-14);  ctx.lineTo(3,-9);  ctx.lineTo(3,-2);  ctx.lineTo(9,2);
+    ctx.moveTo(-3,-9);  ctx.lineTo(3,-9);
+    ctx.stroke();
+    // 壳边
+    ctx.fillStyle = '#e9b95c';
+    rr(-25, -2, 50, 6, 3); ctx.fill();
+    ctx.restore();
+  }
+
+  /* 小兔子：长耳朵 + 圆尾巴，睡觉会闭眼打呼 */
+  function drawRabbit(x, gy, phase, sleeping, moving){
+    const bob = sleeping ? Math.sin(phase*.7)*1.2 : (moving ? Math.sin(phase*3)*3 : 0);
+    const cy = gy - 27 + bob;
+    const earTilt = sleeping ? .75 : (moving ? -.35 + Math.sin(phase*3)*.12 : -.1);
+    const leg = moving && !sleeping ? Math.sin(phase*3)*4 : 0;
+    ctx.save();
+    ctx.translate(x, cy);
+    ctx.lineJoin='round'; ctx.lineCap='round';
+
+    // 圆尾巴
+    ctx.fillStyle = '#fff'; circle(-22, 10, 7);
+    ctx.strokeStyle = '#ded6cc'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(-22,10,7,0,Math.PI*2); ctx.stroke();
+
+    // 后腿
+    ctx.fillStyle = '#f7f2ea';
+    ellipse(-9 + leg, 20, 9, 6, .15); ctx.fill();
+    ellipse(9 - leg, 20, 9, 6, -.15); ctx.fill();
+
+    // 身体
+    const g = ctx.createLinearGradient(0,-16,0,22);
+    g.addColorStop(0,'#ffffff'); g.addColorStop(1,'#f0e9df');
+    ctx.beginPath(); ctx.ellipse(0, 4, 18, 21, 0, 0, Math.PI*2);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = '#d9cfc2'; ctx.lineWidth = 2; ctx.stroke();
+    // 肚皮
+    ctx.fillStyle = 'rgba(255,225,225,.55)';
+    ellipse(3, 9, 10, 11, 0);
+
+    // 两只长耳朵
+    for(const s of [-1,1]){
+      ctx.save();
+      ctx.translate(s*7, -18);
+      ctx.rotate(s*.12 + earTilt*s*.35);
+      ctx.beginPath(); ctx.ellipse(0, -17, 5.4, 18, 0, 0, Math.PI*2);
+      ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.strokeStyle = '#d9cfc2'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, -17, 2.6, 13, 0, 0, Math.PI*2);
+      ctx.fillStyle = '#ffb3c4'; ctx.fill();
+      ctx.restore();
+    }
+
+    // 头
+    ctx.beginPath(); ctx.arc(9, -18, 14, 0, Math.PI*2);
+    ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.strokeStyle = '#d9cfc2'; ctx.lineWidth = 2; ctx.stroke();
+
+    if(sleeping){
+      // 闭眼
+      ctx.strokeStyle = '#4a3b34'; ctx.lineWidth = 2;
+      for(const s of [-1,1]){
+        ctx.beginPath(); ctx.arc(9+s*6, -20, 3.6, .1*Math.PI, .9*Math.PI); ctx.stroke();
+      }
+      // 呼噜泡泡
+      ctx.globalAlpha = .55 + Math.sin(phase*.8)*.25;
+      ctx.font = '20px ' + EMOJI;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('💤', 30, -34);
+      ctx.globalAlpha = 1;
+    }else{
+      const look = 0;
+      for(const s of [-1,1]){
+        ctx.fillStyle = '#fff'; ellipse(9+s*6, -20, 4.2, 5.2, 0);
+        ctx.fillStyle = '#3b2a1e'; ellipse(9+s*6+look, -19.5, 2.4, 3.6, 0);
+        ctx.fillStyle = '#fff'; circle(9+s*6+look-1, -21, 1.3);
+      }
+    }
+    // 粉鼻子
+    ctx.fillStyle = '#ff8fa3';
+    ctx.beginPath(); ctx.moveTo(6.5,-12); ctx.lineTo(11.5,-12); ctx.lineTo(9,-9.5); ctx.closePath(); ctx.fill();
+    // 三瓣嘴
+    ctx.strokeStyle = '#a86a5c'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(9,-9.5); ctx.lineTo(9,-7);
+    ctx.moveTo(9,-7); ctx.quadraticCurveTo(5.5,-4,4,-7);
+    ctx.moveTo(9,-7); ctx.quadraticCurveTo(12.5,-4,14,-7);
+    ctx.stroke();
+    // 腮红
+    ctx.fillStyle = 'rgba(255,140,155,.4)';
+    ellipse(1,-14,3.6,2.4,0); ellipse(17,-14,3.6,2.4,0);
+    // 胡须
+    ctx.strokeStyle = 'rgba(120,95,80,.55)'; ctx.lineWidth = 1.1;
+    for(const s of [-1,1]){
+      ctx.beginPath(); ctx.moveTo(9+s*8,-11); ctx.lineTo(9+s*19,-13); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(9+s*8,-9);  ctx.lineTo(9+s*19,-8);  ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBubbles(){
+    for(const b of bubbles){
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, b.life/350);
+      ctx.font = 'bold 20px ' + FONT;
+      const w = ctx.measureText(b.text).width + 26;
+      ctx.fillStyle = 'rgba(255,255,255,.96)';
+      ctx.strokeStyle = '#ffd45e'; ctx.lineWidth = 3;
+      rr(b.x-w/2, b.y-19, w, 38, 19); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d2691e'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(b.text, b.x, b.y);
+      ctx.restore();
+    }
+  }
+
+  function drawParticles(){
+    for(const p of particles){
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life/p.maxLife));
+      ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      if(p.shape === 'circle') circle(0,0,p.size/2);
+      else ctx.fillRect(-p.size/2,-p.size/3,p.size,p.size*2/3);
+      ctx.restore();
+    }
+  }
+
+  function drawBanner(){
+    if(!banner) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, banner.life/400);
+    ctx.font = '900 48px ' + FONT;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.lineJoin='round'; ctx.lineWidth = 10; ctx.strokeStyle = '#fff';
+    const y = 62 + Math.sin(banner.life/220)*4;
+    ctx.strokeText(banner.text, W/2, y);
+    ctx.fillStyle = '#f47b20';
+    ctx.fillText(banner.text, W/2, y);
+    ctx.restore();
+  }
+
+  /* ---------- 主循环 ---------- */
+  function frame(ts){
+    if(!lastTs) lastTs = ts;
+    const dt = Math.min(ts - lastTs, 100);
+    lastTs = ts;
+    update(dt);
+    drawBoard(ts);
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 启动 ---------- */
+  reset();
+  updateHUD();
+  setGoText();
+  showOverlay('🐢🐇','谁会赢呢？','点一下大按钮，比赛就往前走一步～','▶️ 开始比赛', startGame);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

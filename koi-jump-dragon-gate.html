@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>🐟 小鲤鱼跃龙门 🐉 · 一跳一颗小星星</title>
+<style>
+  :root{ --ink:#2f6b33; }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+    color:var(--ink);
+    background:linear-gradient(180deg,#bfe9ff 0%,#d9f3ff 38%,#eafbd9 100%);
+    min-height:100%;overflow-x:hidden;
+    display:flex;justify-content:center;
+    padding:18px 12px 30px;
+  }
+  .sky{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+  .sun{
+    position:absolute;top:26px;right:8%;width:86px;height:86px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#fff6b0,#ffd45e 70%);
+    box-shadow:0 0 0 14px rgba(255,222,110,.25),0 0 40px rgba(255,205,80,.5);
+    animation:float 6s ease-in-out infinite;
+  }
+  .cloud{position:absolute;background:#fff;border-radius:60px;opacity:.85;
+    box-shadow:0 8px 0 rgba(255,255,255,.45);animation:drift linear infinite}
+  .cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+  .cloud::before{width:60px;height:60px;top:-26px;left:22px}
+  .cloud::after{width:44px;height:44px;top:-18px;left:70px}
+  .c1{width:130px;height:42px;top:90px;left:-160px;animation-duration:34s}
+  .c2{width:100px;height:34px;top:210px;left:-160px;animation-duration:48s;animation-delay:-12s;opacity:.65}
+  .c3{width:150px;height:46px;top:40px;left:-200px;animation-duration:58s;animation-delay:-30s;opacity:.6}
+  @keyframes drift{to{transform:translateX(130vw)}}
+  @keyframes float{50%{transform:translateY(-8px)}}
+
+  .wrap{
+    position:relative;z-index:1;width:100%;max-width:840px;
+    background:rgba(255,255,255,.86);border:5px solid #fff;border-radius:34px;
+    box-shadow:0 18px 40px rgba(70,130,80,.22),inset 0 0 0 2px rgba(255,255,255,.7);
+    padding:18px 20px 22px;
+  }
+  header{text-align:center;margin-bottom:10px}
+  h1{margin:0;font-size:clamp(26px,4.8vw,40px);line-height:1.2;color:#1f6fa8;
+    text-shadow:0 3px 0 #fff,0 5px 10px rgba(0,0,0,.08);letter-spacing:2px}
+  h1 .f{display:inline-block;animation:bob 1.8s ease-in-out infinite}
+  h1 .d{display:inline-block;animation:bob 2.6s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-7px)}}
+  .subtitle{margin:6px 0 0;font-size:clamp(15px,2.6vw,19px);color:#4f86a8;font-weight:700}
+
+  .hud{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:0 auto 12px}
+  .who{
+    background:#fff3c4;border:3px solid #ffe08a;border-radius:22px;
+    padding:7px 20px;box-shadow:0 5px 0 #f3d27a;
+    font-size:clamp(15px,2.8vw,20px);font-weight:900;color:#a9762f;min-width:210px;text-align:center;
+  }
+  .who.pop{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+  .steps{display:flex;align-items:center;gap:5px}
+  .star{font-size:19px;line-height:1;filter:grayscale(1);opacity:.32;transform:scale(.85);transition:.3s}
+  .star.on{filter:none;opacity:1;transform:scale(1.18)}
+  .step-label{font-size:13px;font-weight:800;color:#6b96aa;margin-left:6px}
+
+  .board-wrap{position:relative;width:100%;max-width:800px;margin:0 auto;border-radius:28px;overflow:hidden;
+    box-shadow:0 10px 0 rgba(50,110,150,.18),0 14px 26px rgba(0,0,0,.14)}
+  canvas{display:block;width:100%;height:auto;aspect-ratio:800/480;touch-action:manipulation;background:#bfe6ff}
+
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+    transition:opacity .25s}
+  .overlay.hidden{opacity:0;pointer-events:none}
+  .overlay-card{background:#fff;border:4px solid #ffe9a8;border-radius:28px;padding:16px 24px 20px;
+    text-align:center;max-width:88%;box-shadow:0 10px 0 rgba(240,200,110,.55),0 16px 30px rgba(0,0,0,.15)}
+  .overlay-card .faces{font-size:52px;line-height:1;animation:bob 2.4s ease-in-out infinite}
+  .overlay-card h2{margin:4px 0 4px;font-size:clamp(20px,4vw,28px);color:#1f6fa8}
+  .overlay-card p{margin:0 0 14px;font-size:15px;color:#5b8fa8;font-weight:700}
+  .overlay-card .big-btn{font-size:clamp(18px,3.2vw,22px);padding:11px 28px}
+
+  .big-btn{
+    font:inherit;font-size:clamp(20px,3.8vw,26px);font-weight:900;color:#fff;
+    background:linear-gradient(180deg,#ffb64d,#ff8a3d);border:none;border-radius:999px;
+    padding:14px 34px;cursor:pointer;box-shadow:0 7px 0 #d96a22,0 12px 18px rgba(0,0,0,.16);
+    transition:transform .08s,box-shadow .08s;display:block;margin:14px auto 8px;
+  }
+  .big-btn:active{transform:translateY(5px);box-shadow:0 2px 0 #d96a22,0 6px 10px rgba(0,0,0,.16)}
+  .big-btn:focus-visible{outline:4px solid #ffb74d;outline-offset:3px}
+
+  .howto{text-align:center;font-size:14px;color:#5b8fa8;font-weight:700;margin:2px 0 10px}
+  .side{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+  .pill{font:inherit;font-size:15px;font-weight:800;color:#2f6b86;background:#fff;
+    border:3px solid #c8e6f3;border-radius:999px;padding:10px 16px;cursor:pointer;white-space:nowrap;
+    box-shadow:0 4px 0 #d6ecf6;transition:transform .07s,box-shadow .07s,background .15s}
+  .pill:active{transform:translateY(3px);box-shadow:0 1px 0 #d6ecf6}
+  .pill:focus-visible{outline:4px solid #ffb74d;outline-offset:2px}
+  .pill.on{background:#fff3c4;border-color:#ffe08a;color:#a9762f}
+
+  .parent-note{margin:16px auto 0;max-width:660px;text-align:center;font-size:13px;line-height:1.7;
+    color:#5b8fa8;background:rgba(255,255,255,.6);border-radius:16px;padding:10px 14px}
+  .parent-note b{color:#1f6fa8}
+
+  @media (max-width:560px){
+    .wrap{padding:14px 12px 18px;border-radius:26px}
+    .star{font-size:15px}
+    .steps{gap:3px}
+    .big-btn{width:100%;padding:15px 12px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .sun,.cloud,.f,.d,.overlay-card .faces{animation:none}
+    .cloud{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="sky" aria-hidden="true">
+  <div class="sun"></div>
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+  <div class="cloud c3"></div>
+</div>
+
+<main class="wrap">
+  <header>
+    <h1><span class="f">🐟</span> 小鲤鱼跃龙门 <span class="d">🐉</span></h1>
+    <p class="subtitle">点一下，跳一下！一跳一颗小星星 ⭐</p>
+  </header>
+
+  <div class="hud">
+    <div class="who" id="who">🐟 准备起跳！</div>
+    <div class="steps" id="steps" aria-label="小星星进度"></div>
+    <span class="step-label" id="stepLabel">0 颗星星</span>
+  </div>
+
+  <div class="board-wrap">
+    <canvas id="game" width="800" height="480" aria-label="小鲤鱼跃龙门游戏画面"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="overlay-card">
+        <div class="faces" id="overlayFaces">🐟🌊</div>
+        <h2 id="overlayTitle">一起跃龙门！</h2>
+        <p id="overlayText">点一下大按钮，小鲤鱼就往上跳一步～</p>
+        <button class="big-btn" id="overlayBtn">▶️ 开始跳</button>
+      </div>
+    </div>
+  </div>
+
+  <button class="big-btn" id="goBtn">▶️ 开始跳</button>
+  <p class="howto">👆 点大按钮 · 也可以点水面帮它加油 · ⌨️ 按空格键</p>
+
+  <div class="side">
+    <button class="pill" id="autoBtn">⏩ 自动跳</button>
+    <button class="pill" id="restartBtn">🔄 重新开始</button>
+    <button class="pill on" id="soundBtn">🔊 声音开</button>
+  </div>
+
+  <p class="parent-note">
+    <b>家长小提示：</b>这又是一个「不会输」的小游戏 —— 没有倒计时、没有掉下来、没有失败。每点一次，小鲤鱼就稳稳往上跳一截并得到一颗 ⭐，跳满 12 下就穿过龙门，金光一闪变成小金龙 🐉。可以慢慢一跳一跳玩，也可以按「⏩ 自动跳」一次看完。全程离线可用，无需联网。
+  </p>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 画布 ---------- */
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = 800, H = 480;
+  const FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif';
+  const EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+
+  function setupCanvas(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  setupCanvas();
+  window.addEventListener('resize', setupCanvas);
+
+  /* ---------- 剧本 ---------- */
+  const TOTAL = 12;                 // 跳 12 下到龙门
+  const CX = 400;                   // 龙门中间的 x
+  const START_Y = 395, END_Y = 175; // 起点（水面）/ 终点（门洞）
+  const PRAISES = ['好棒！','哇！','再来！','好厉害！','加油！','棒棒哒！','跳得真高！','耶！'];
+  const CONFETTI = ['#ff6b6b','#ffd166','#4ecdc4','#7ed957','#a78bfa','#ff9ec7','#57c4ff','#fff'];
+  const STORY = {
+    0:'出发啦！🐟',
+    3:'逆流而上～',
+    6:'越跳越高！',
+    9:'龙门就在前面啦！',
+    11:'最后一跳！✨'
+  };
+
+  /* ---------- 状态 ---------- */
+  let state = 'ready';              // ready | running | finished
+  let tick = 0;
+  let p = 0, target = 0;            // 屏幕位置 / 目标位置（0~1）
+  let isDragon = false;
+  let hopStart = -9999;             // 起跳时刻（用于抛物线）
+  let particles = [], bubbles = [], banner = null, ambient = [];
+  let soundOn = true, audioCtx = null;
+  let auto = false, autoTimer = null, lastAdvance = 0;
+  let lastTs = 0;
+
+  function rand(n){ return Math.floor(Math.random()*n); }
+  function rr(x,y,w,h,r){
+    r = Math.min(r, w/2, h/2);
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,   x+w,y+h,r);
+    ctx.arcTo(x+w,y+h, x,  y+h,r);
+    ctx.arcTo(x,  y+h, x,  y,  r);
+    ctx.arcTo(x,  y,   x+w,y,  r);
+    ctx.closePath();
+  }
+  function circle(x,y,r){ ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); }
+  function ellipse(x,y,rx,ry,rot){ ctx.beginPath(); ctx.ellipse(x,y,rx,ry,rot||0,0,Math.PI*2); ctx.fill(); }
+
+  // 环境小泡泡（水里一直往上冒）
+  for(let i=0;i<16;i++){
+    ambient.push({
+      x: 40 + Math.random()*(W-80),
+      y: 380 + Math.random()*100,
+      r: 2 + Math.random()*4,
+      sp: .25 + Math.random()*.55,
+      ph: Math.random()*6.28
+    });
+  }
+
+  /* ---------- 声音 ---------- */
+  function ensureAudio(){
+    if(!soundOn) return null;
+    if(!audioCtx){
+      try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+      catch(e){ return null; }
+    }
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(freq, delay, dur, type, vol){
+    const a = ensureAudio();
+    if(!a) return;
+    const t0 = a.currentTime + delay;
+    const osc = a.createOscillator(), g = a.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || .14, t0 + .02);
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    osc.connect(g); g.connect(a.destination);
+    osc.start(t0); osc.stop(t0 + dur + .03);
+  }
+  function playHop(){ tone(523.25,0,.1); tone(659.25,.08,.12); tone(783.99,.16,.16); }
+  function playSplash(){ tone(240,0,.09,'triangle',.09); tone(880,.03,.07,'sine',.05); }
+  function playCheer(){ tone(392,0,.14); tone(523.25,.12,.14); tone(659.25,.24,.18); }
+  function playFanfare(){
+    [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,i*.11,.3,'triangle',.15));
+    tone(1567.98,.46,.45,'sine',.12);
+  }
+  function speak(text){
+    if(!soundOn || !('speechSynthesis' in window)) return;
+    try{
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang='zh-CN'; u.rate=.92; u.pitch=1.3; u.volume=.8;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+
+  /* ---------- 粒子 ---------- */
+  function splash(x, y, n, colors){
+    for(let i=0;i<n;i++){
+      const life = 420 + Math.random()*380;
+      particles.push({
+        x:x+(Math.random()-.5)*20, y:y+(Math.random()-.5)*8,
+        vx:(Math.random()-.5)*3.2, vy:-1.6-Math.random()*2.8,
+        color:colors[rand(colors.length)], size:3+Math.random()*5,
+        rot:Math.random()*6.28, vr:(Math.random()-.5)*.2,
+        life, maxLife:life, shape:Math.random()<.6?'circle':'rect'
+      });
+    }
+  }
+  function sparkle(x, y, n){
+    for(let i=0;i<n;i++){
+      const a = Math.random()*Math.PI*2, sp = 1+Math.random()*3;
+      const life = 700 + Math.random()*600;
+      particles.push({
+        x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
+        color:'#ffe58a', size:3+Math.random()*4,
+        rot:0, vr:0, life, maxLife:life, shape:'circle'
+      });
+    }
+  }
+  function celebration(){
+    for(let i=0;i<100;i++){
+      const life = 2200 + Math.random()*1500;
+      particles.push({
+        x:Math.random()*W, y:-20-Math.random()*320,
+        vx:(Math.random()-.5)*1.8, vy:1.8+Math.random()*2.6,
+        color:CONFETTI[rand(CONFETTI.length)],
+        size:6+Math.random()*8, rot:Math.random()*6.28,
+        vr:(Math.random()-.5)*.25, life, maxLife:life,
+        shape:Math.random()<.5?'rect':'circle'
+      });
+    }
+  }
+  function addBubble(text, x, y){
+    bubbles.push({text, x, y, life:1250, maxLife:1250});
+  }
+
+  /* ---------- 重置 / 开始 ---------- */
+  function reset(){
+    tick = 0; p = 0; target = 0; isDragon = false;
+    hopStart = -9999;
+    particles = []; bubbles = []; banner = null;
+    stopAuto();
+  }
+  function startGame(){
+    ensureAudio();
+    reset();
+    state = 'running';
+    hideOverlay();
+    updateHUD();
+    setGoText();
+    playCheer();
+  }
+
+  /* ---------- HUD ---------- */
+  const whoEl = document.getElementById('who');
+  const stepsEl = document.getElementById('steps');
+  const stepLabel = document.getElementById('stepLabel');
+  const goBtn = document.getElementById('goBtn');
+
+  function updateHUD(){
+    stepsEl.innerHTML = '';
+    for(let i=0;i<TOTAL;i++){
+      const s = document.createElement('span');
+      s.className = 'star' + (i < tick ? ' on' : '');
+      s.textContent = '⭐';
+      stepsEl.appendChild(s);
+    }
+    stepLabel.textContent = Math.min(tick, TOTAL) + ' 颗星星';
+
+    let text;
+    if(state === 'ready') text = '🐟 准备起跳！';
+    else if(state === 'finished') text = '🐉 变成小金龙啦！';
+    else if(target < .33) text = '🌊 逆流而上，加油！';
+    else if(target < .7) text = '⬆️ 越跳越高啦！';
+    else text = '🏯 龙门就在前面！';
+    whoEl.textContent = text;
+    whoEl.classList.remove('pop');
+    void whoEl.offsetWidth;
+    whoEl.classList.add('pop');
+  }
+  function setGoText(){
+    if(state === 'ready') goBtn.textContent = '▶️ 开始跳';
+    else if(state === 'finished') goBtn.textContent = '🎉 再玩一次';
+    else goBtn.textContent = (tick === TOTAL-1) ? '✨ 最后一跳！' : '💪 跳一下！';
+  }
+
+  /* ---------- 覆盖层 ---------- */
+  const overlay = document.getElementById('overlay');
+  const overlayFaces = document.getElementById('overlayFaces');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayText = document.getElementById('overlayText');
+  const overlayBtn = document.getElementById('overlayBtn');
+  function showOverlay(faces, title, text, btn, action){
+    overlayFaces.textContent = faces;
+    overlayTitle.textContent = title;
+    overlayText.textContent = text;
+    overlayBtn.textContent = btn;
+    overlayBtn.onclick = action;
+    overlay.classList.remove('hidden');
+  }
+  function hideOverlay(){ overlay.classList.add('hidden'); }
+
+  /* ---------- 跳一下 ---------- */
+  function fishXY(pp){
+    return {
+      x: CX + Math.sin(pp*Math.PI*2.2)*16,
+      y: START_Y + (END_Y - START_Y)*pp
+    };
+  }
+
+  function advance(){
+    const now = Date.now();
+    if(now - lastAdvance < 240) return;
+    lastAdvance = now;
+
+    if(state === 'ready' || state === 'finished'){ startGame(); return; }
+
+    const i = tick;
+    const from = fishXY(target);
+    target = Math.min(1, target + 1/TOTAL);
+    tick++;
+    hopStart = nowTs;
+
+    // 水花 + 音效
+    splash(from.x, from.y+14, 12, ['#ffffff','#bfe9ff','#8fd0f5']);
+    playSplash();
+    playHop();
+    sparkle(from.x, from.y, 6);
+
+    // 剧情 / 夸奖气泡
+    const to = fishXY(target);
+    if(STORY[i]) addBubble(STORY[i], to.x + 66, to.y - 18);
+    else addBubble(PRAISES[rand(PRAISES.length)], to.x + 66, to.y - 18);
+
+    updateHUD();
+    setGoText();
+
+    if(target >= 1) finish();
+  }
+
+  function finish(){
+    state = 'finished';
+    isDragon = true;
+    stopAuto();
+    banner = { text:'🐉 跃过龙门啦！', life:3400 };
+    celebration();
+    const f = fishXY(1);
+    sparkle(f.x, f.y, 45);
+    playFanfare();
+    speak('跃过龙门，变成小金龙啦！');
+    updateHUD();
+    setGoText();
+    showOverlay('🐉✨','变成小金龙啦！','小鲤鱼一跳一跳，真的跃过龙门咯～','🎉 再玩一次', startGame);
+  }
+
+  /* ---------- 自动跳 ---------- */
+  const autoBtn = document.getElementById('autoBtn');
+  function startAuto(){
+    if(state === 'ready' || state === 'finished') startGame();
+    auto = true;
+    autoBtn.textContent = '⏸ 暂停一下';
+    autoBtn.classList.add('on');
+    lastAdvance = 0;
+    advance();
+    autoTimer = setInterval(()=>{
+      if(state === 'finished'){ stopAuto(); return; }
+      lastAdvance = 0;
+      advance();
+    }, 950);
+  }
+  function stopAuto(){
+    auto = false;
+    if(autoTimer){ clearInterval(autoTimer); autoTimer = null; }
+    autoBtn.textContent = '⏩ 自动跳';
+    autoBtn.classList.remove('on');
+  }
+  autoBtn.addEventListener('click', ()=>{ auto ? stopAuto() : startAuto(); });
+
+  /* ---------- 操作 ---------- */
+  goBtn.addEventListener('click', ()=>{
+    if(auto) stopAuto();
+    lastAdvance = 0;
+    advance();
+  });
+  canvas.addEventListener('pointerdown', ()=>{
+    if(auto) stopAuto();
+    lastAdvance = 0;
+    advance();
+  });
+  document.getElementById('restartBtn').addEventListener('click', ()=>{ stopAuto(); startGame(); });
+  overlayBtn.addEventListener('click', ()=>{ stopAuto(); startGame(); });
+  document.getElementById('soundBtn').addEventListener('click', e=>{
+    soundOn = !soundOn;
+    e.currentTarget.textContent = soundOn ? '🔊 声音开' : '🔇 声音关';
+    e.currentTarget.classList.toggle('on', soundOn);
+    if(soundOn) ensureAudio();
+    else if('speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+  window.addEventListener('keydown', e=>{
+    if(e.code === 'Space' || e.key === 'Enter'){
+      e.preventDefault();
+      if(document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+      if(auto) stopAuto();
+      lastAdvance = 0;
+      advance();
+    }
+  });
+
+  /* ---------- 每帧 ---------- */
+  let nowTs = 0;
+  function update(dt){
+    const f = dt / 16.67;
+    p += (target - p) * Math.min(1, .14*f);
+    for(const b of ambient){
+      b.y -= b.sp*f;
+      if(b.y < 385){ b.y = H + 8; b.x = 40 + Math.random()*(W-80); }
+    }
+    for(const q of particles){
+      q.x += q.vx*f; q.y += q.vy*f; q.vy += .12*f; q.rot += q.vr*f; q.life -= dt;
+    }
+    particles = particles.filter(q=>q.life>0 && q.y<H+40);
+    for(const b of bubbles){ b.y -= .5*f; b.life -= dt; }
+    bubbles = bubbles.filter(b=>b.life>0);
+    if(banner){ banner.life -= dt; if(banner.life<=0) banner=null; }
+  }
+
+  /* ---------- 绘制 ---------- */
+  function drawBoard(ts){
+    ctx.save();
+    rr(0,0,W,H,28); ctx.clip();
+
+    // 天空
+    const sky = ctx.createLinearGradient(0,0,0,300);
+    sky.addColorStop(0,'#8fd4ff'); sky.addColorStop(1,'#e2f6ff');
+    ctx.fillStyle = sky; ctx.fillRect(0,0,W,300);
+
+    // 远山
+    ctx.fillStyle = '#a8dcc4';
+    ctx.beginPath(); ctx.moveTo(0,300);
+    ctx.quadraticCurveTo(100,215,210,296);
+    ctx.quadraticCurveTo(300,225,400,296);
+    ctx.quadraticCurveTo(520,205,640,296);
+    ctx.quadraticCurveTo(720,235,800,296);
+    ctx.lineTo(800,330); ctx.lineTo(0,330); ctx.closePath(); ctx.fill();
+
+    // 云朵
+    drawCloud(120, 70, 1, ts);
+    drawCloud(660, 110, .8, ts);
+
+    // 龙门后面的水帘（瀑布）
+    drawWaterfall(ts);
+
+    // 龙门
+    drawGate();
+
+    // 河水
+    drawWater(ts);
+
+    // 小鲤鱼 / 小金龙
+    const f = fishXY(p);
+    let hopOffset = 0;
+    const hp = (ts - hopStart) / 520;
+    if(hp >= 0 && hp < 1) hopOffset = -Math.sin(hp*Math.PI)*30;
+    const moving = Math.abs(target - p) > .002;
+    drawFish(f.x, f.y + hopOffset, ts/110, isDragon, moving || (hp>=0 && hp<1));
+
+    drawBubbles();
+    drawParticles();
+    drawBanner();
+    ctx.restore();
+
+    ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(255,255,255,.92)';
+    rr(4,4,W-8,H-8,24); ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(50,110,150,.35)';
+    rr(9,9,W-18,H-18,20); ctx.stroke();
+  }
+
+  function drawCloud(x, y, s, ts){
+    const dx = Math.sin(ts/4000 + x)*10;
+    ctx.save();
+    ctx.translate(x+dx, y);
+    ctx.scale(s, s);
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ellipse(0,0,34,17,0); ellipse(-24,4,20,13,0);
+    ellipse(24,4,22,14,0); ellipse(-8,-11,18,14,0);
+    ctx.restore();
+  }
+
+  function drawWaterfall(ts){
+    // 龙门洞里倾泻下来的水帘
+    ctx.save();
+    const g = ctx.createLinearGradient(0,140,0,405);
+    g.addColorStop(0,'rgba(255,255,255,.15)');
+    g.addColorStop(.5,'rgba(190,232,255,.42)');
+    g.addColorStop(1,'rgba(255,255,255,.6)');
+    ctx.fillStyle = g;
+    ctx.fillRect(322, 140, 156, 265);
+    // 流动的水线
+    ctx.strokeStyle = 'rgba(255,255,255,.55)';
+    ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for(let i=0;i<9;i++){
+      const x = 330 + i*18;
+      const off = ((ts/9 + i*37) % 60);
+      for(let y=140+off; y<405; y+=60){
+        ctx.beginPath();
+        ctx.moveTo(x + Math.sin((y+ts/30)/40)*3, y);
+        ctx.lineTo(x + Math.sin((y+ts/30)/40)*3, Math.min(y+26,405));
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawGate(){
+    ctx.save();
+    ctx.lineJoin = 'round';
+    // 两根红柱
+    const colG = ctx.createLinearGradient(0,0,0,1);
+    for(const x of [296, 484]){
+      const g = ctx.createLinearGradient(x,0,x+22,0);
+      g.addColorStop(0,'#c8392f'); g.addColorStop(.45,'#ef5b45'); g.addColorStop(1,'#a82b25');
+      ctx.fillStyle = g;
+      rr(x, 140, 22, 262, 6); ctx.fill();
+      ctx.strokeStyle = '#8e231e'; ctx.lineWidth = 2; ctx.stroke();
+      // 柱上的金色纹
+      ctx.fillStyle = '#f6c95c';
+      for(let y=170;y<380;y+=46) ctx.fillRect(x+5, y, 12, 3);
+      // 柱顶小石鼓
+      ctx.fillStyle = '#f0b93f';
+      ellipse(x+11, 140, 15, 7, 0);
+    }
+
+    // 横梁
+    const beam = ctx.createLinearGradient(0,104,0,148);
+    beam.addColorStop(0,'#f06a4a'); beam.addColorStop(1,'#c1362c');
+    ctx.fillStyle = beam;
+    rr(276, 104, 248, 40, 8); ctx.fill();
+    ctx.strokeStyle = '#8e231e'; ctx.lineWidth = 2.5; ctx.stroke();
+
+    // 金色屋檐（琉璃瓦）
+    ctx.fillStyle = '#f2b93b';
+    ctx.beginPath();
+    ctx.moveTo(258,104);
+    ctx.quadraticCurveTo(400,58,542,104);
+    ctx.lineTo(526,104);
+    ctx.quadraticCurveTo(400,72,274,104);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#c98b16'; ctx.lineWidth = 2; ctx.stroke();
+    // 屋檐两端翘角上的小宝珠
+    ctx.fillStyle = '#ffd45e';
+    circle(262,101,6); circle(538,101,6);
+    ctx.fillStyle = '#fff3b0';
+    circle(260,99,2.2); circle(536,99,2.2);
+
+    // 匾额「龙门」
+    ctx.fillStyle = '#8e231e';
+    rr(348, 108, 104, 32, 7); ctx.fill();
+    ctx.strokeStyle = '#ffd45e'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.font = '900 24px ' + FONT;
+    ctx.fillStyle = '#ffe9a8';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('龙 门', CX, 125);
+
+    // 门楣下的小垂穗
+    for(let i=0;i<7;i++){
+      const x = 330 + i*23;
+      ctx.strokeStyle = '#ffd45e'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x,144); ctx.lineTo(x,154); ctx.stroke();
+      ctx.fillStyle = '#ff8a3d'; circle(x,156,3);
+    }
+    ctx.restore();
+  }
+
+  function drawWater(ts){
+    // 河水
+    const g = ctx.createLinearGradient(0,395,0,H);
+    g.addColorStop(0,'#79c8f0'); g.addColorStop(1,'#2f86c9');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0,402);
+    for(let x=0;x<=W;x+=8){
+      ctx.lineTo(x, 400 + Math.sin(x/38 + ts/520)*5);
+    }
+    ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath(); ctx.fill();
+    // 浪花线
+    ctx.strokeStyle = 'rgba(255,255,255,.6)';
+    ctx.lineWidth = 2.5; ctx.lineCap='round';
+    for(let k=0;k<3;k++){
+      ctx.beginPath();
+      for(let x=0;x<=W;x+=8){
+        const y = 406 + k*10 + Math.sin(x/38 + ts/520 + k*.9)*5;
+        if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      ctx.globalAlpha = .5 - k*.13;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // 水里上升的小泡泡
+    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    for(const b of ambient){
+      if(b.y > 402) circle(b.x + Math.sin(ts/700 + b.ph)*4, b.y, b.r);
+    }
+    // 起点的小荷叶
+    ctx.fillStyle = '#5cb85c';
+    ellipse(140, 404, 30, 9, 0);
+    ctx.fillStyle = 'rgba(255,255,255,.25)';
+    ellipse(132, 401, 11, 3.5, -.2);
+  }
+
+  /* 小鲤鱼 / 小金龙：圆身子、大尾巴、圆眼睛、小微笑 */
+  function drawFish(x, y, phase, dragon, moving){
+    const wag = Math.sin(phase*2.2)*(moving?.32:.16);
+    const tilt = moving ? -.22 : -.08;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+
+    const bodyA = dragon ? '#ffe27a' : '#ffb35c';
+    const bodyB = dragon ? '#f2a524' : '#f2703a';
+    const finA  = dragon ? '#ffd45e' : '#ff9a6a';
+
+    /* 大尾巴（在身体后面） */
+    ctx.save();
+    ctx.translate(-26, 0);
+    ctx.rotate(wag);
+    ctx.fillStyle = finA;
+    ctx.strokeStyle = dragon ? '#d98a12' : '#d95c33';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0,0);
+    ctx.quadraticCurveTo(-16,-20,-28,-17);
+    ctx.quadraticCurveTo(-22,0,-28,17);
+    ctx.quadraticCurveTo(-16,20,0,0);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // 尾巴上的纹路
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.4;
+    for(let i=-1;i<=1;i++){
+      ctx.beginPath(); ctx.moveTo(-4,0); ctx.lineTo(-22,i*9); ctx.stroke();
+    }
+    ctx.restore();
+
+    /* 背鳍 */
+    ctx.fillStyle = finA;
+    ctx.strokeStyle = dragon ? '#d98a12' : '#d95c33'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-8,-16);
+    ctx.quadraticCurveTo(2,-32,12,-17);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    /* 腹鳍 */
+    ctx.save();
+    ctx.rotate(wag*.6);
+    ctx.fillStyle = finA;
+    ctx.beginPath();
+    ctx.moveTo(-2,14);
+    ctx.quadraticCurveTo(-10,26,4,22);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    /* 圆身子 */
+    const g = ctx.createLinearGradient(0,-20,0,22);
+    g.addColorStop(0, dragon ? '#fff0a8' : '#ffd08a');
+    g.addColorStop(.55, bodyA);
+    g.addColorStop(1, bodyB);
+    ctx.beginPath(); ctx.ellipse(0, 0, 27, 20, 0, 0, Math.PI*2);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = dragon ? '#d98a12' : '#d95c33'; ctx.lineWidth = 2.4; ctx.stroke();
+
+    /* 鳞片小弧线 */
+    ctx.strokeStyle = dragon ? 'rgba(255,255,255,.65)' : 'rgba(255,255,255,.5)';
+    ctx.lineWidth = 1.6;
+    for(let i=0;i<3;i++){
+      const sx = -12 + i*11;
+      ctx.beginPath(); ctx.arc(sx, 0, 8, -.85*Math.PI, .85*Math.PI); ctx.stroke();
+    }
+
+    /* 变成龙之后：小角 + 龙须 + 背上的小云 */
+    if(dragon){
+      ctx.strokeStyle = '#e8a91b'; ctx.lineWidth = 3;
+      for(const s of [-1,1]){
+        ctx.beginPath();
+        ctx.moveTo(s*8, -17);
+        ctx.quadraticCurveTo(s*12, -30, s*20, -31);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#ffd45e';
+      circle(-20,-31,2.8); circle(20,-31,2.8);
+      // 龙须
+      ctx.strokeStyle = '#fff0a8'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(22,4); ctx.quadraticCurveTo(38,0,40,-8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(22,8); ctx.quadraticCurveTo(36,12,40,8); ctx.stroke();
+      // 身上的小星星
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      star4(-6,-9,3.4); star4(10,7,2.6);
+    }
+
+    /* 大眼睛 */
+    const ex = 14, ey = -5;
+    ctx.fillStyle = '#fff'; circle(ex, ey, 6.4);
+    ctx.fillStyle = '#3b2a1e'; circle(ex+1, ey, 3.5);
+    ctx.fillStyle = '#fff'; circle(ex-.2, ey-1.8, 1.7);
+    // 眉毛（神气）
+    ctx.strokeStyle = dragon ? '#b8730c' : '#c9582b'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(ex-6, ey-9); ctx.lineTo(ex+5, ey-11); ctx.stroke();
+
+    /* 腮红 */
+    ctx.fillStyle = 'rgba(255,110,130,.4)';
+    ellipse(8, 6, 4.4, 2.8, 0);
+
+    /* 嘟嘟嘴 + 微笑 */
+    ctx.fillStyle = dragon ? '#f2882e' : '#e8613c';
+    ellipse(25, 4, 4.2, 3.4, 0);
+    ctx.strokeStyle = '#a8452a'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(22, 6, 5, .1*Math.PI, .7*Math.PI); ctx.stroke();
+
+    /* 小水泡（嘴边） */
+    ctx.fillStyle = 'rgba(255,255,255,.7)';
+    circle(33, -2, 2.2); circle(38, -9, 1.5);
+
+    ctx.restore();
+  }
+
+  function star4(x, y, r){
+    ctx.beginPath();
+    ctx.moveTo(x, y-r);
+    ctx.quadraticCurveTo(x+r*.25, y-r*.25, x+r, y);
+    ctx.quadraticCurveTo(x+r*.25, y+r*.25, x, y+r);
+    ctx.quadraticCurveTo(x-r*.25, y+r*.25, x-r, y);
+    ctx.quadraticCurveTo(x-r*.25, y-r*.25, x, y-r);
+    ctx.fill();
+  }
+
+  function drawBubbles(){
+    for(const b of bubbles){
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, b.life/350);
+      ctx.font = 'bold 20px ' + FONT;
+      const w = ctx.measureText(b.text).width + 26;
+      ctx.fillStyle = 'rgba(255,255,255,.96)';
+      ctx.strokeStyle = '#ffd45e'; ctx.lineWidth = 3;
+      rr(b.x-w/2, b.y-19, w, 38, 19); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d2691e'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(b.text, b.x, b.y);
+      ctx.restore();
+    }
+  }
+
+  function drawParticles(){
+    for(const q of particles){
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, q.life/q.maxLife));
+      ctx.translate(q.x,q.y); ctx.rotate(q.rot);
+      ctx.fillStyle = q.color;
+      if(q.shape === 'circle') circle(0,0,q.size/2);
+      else ctx.fillRect(-q.size/2,-q.size/3,q.size,q.size*2/3);
+      ctx.restore();
+    }
+  }
+
+  function drawBanner(){
+    if(!banner) return;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, banner.life/400);
+    ctx.font = '900 46px ' + FONT;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.lineJoin='round'; ctx.lineWidth = 10; ctx.strokeStyle = '#fff';
+    const y = 56 + Math.sin(banner.life/220)*4;
+    ctx.strokeText(banner.text, W/2, y);
+    ctx.fillStyle = '#e8841f';
+    ctx.fillText(banner.text, W/2, y);
+    ctx.restore();
+  }
+
+  /* ---------- 主循环 ---------- */
+  function frame(ts){
+    if(!lastTs) lastTs = ts;
+    const dt = Math.min(ts - lastTs, 100);
+    lastTs = ts;
+    nowTs = ts;
+    update(dt);
+    drawBoard(ts);
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 启动 ---------- */
+  reset();
+  updateHUD();
+  setGoText();
+  showOverlay('🐟🌊','一起跃龙门！','点一下大按钮，小鲤鱼就往上跳一步～','▶️ 开始跳', startGame);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
